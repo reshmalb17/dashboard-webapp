@@ -52,9 +52,9 @@ type AppliedCoupon = {
  * it on every checkout / tier change, so a changed or expired code is rejected server-side.
  */
 const BLACK_FRIDAY_OFFERS: Record<"basic" | "essential" | "growth", { code: string; percentOff: number; promotionCodeId: string }> = {
-  basic: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1UakZMJwcuG9163My19Z7s03" },
-  essential: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1UakZMJwcuG9163My19Z7s03" },
-  growth: { code: "BF30OFF", percentOff: 30, promotionCodeId: "promo_1UakbBJwcuG9163MHJ5xP4EW" },
+  basic: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1Uha48JwcuG9163M11ETwTPe" },
+  essential: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1Uha48JwcuG9163M11ETwTPe" },
+  growth: { code: "BF30OFF", percentOff: 30, promotionCodeId: "promo_1Uha0iJwcuG9163MQPthoTxz" },
 };
 
 import { BLACK_FRIDAY_CODE_PLANS, couponPlanMismatch, friendlyCouponError, isCouponScopeError } from "@/lib/blackFridayCoupons";
@@ -435,7 +435,7 @@ export default function PricingTable() {
   const [selected, setSelected] = useState<Plan>(null);
   // The Black Friday offer for the selected plan is applied by default. A promo code the
   // customer validates manually overrides it; clearing that code falls back to the offer.
-  const offer = selected && selected !== "free" ? BLACK_FRIDAY_OFFERS[selected] : undefined;
+  const offer = selected && selected !== "free" && isBlackFridayActive() ? BLACK_FRIDAY_OFFERS[selected] : undefined;
   const defaultCoupon: AppliedCoupon | null = offer
     ? {
         promotionCodeId: offer.promotionCodeId,

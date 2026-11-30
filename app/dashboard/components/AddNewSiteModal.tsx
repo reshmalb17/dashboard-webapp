@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isBlackFridayActive } from "@/lib/blackFridayOffer";
 import { checkDomainAvailability, createCheckoutSession, firstSetup } from "@/lib/client-api";
 import { analytics } from "@/lib/analytics";
 import { useDashboardSession } from "../DashboardSessionProvider";
@@ -39,9 +40,9 @@ interface PricingPlan {
  * Same table as the dashboard upgrade and subscription checkout pages — keep them in sync.
  */
 const BLACK_FRIDAY_OFFERS: Record<"basic" | "essential" | "growth", { code: string; percentOff: number; promotionCodeId: string }> = {
-  basic: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1UakZMJwcuG9163My19Z7s03" },
-  essential: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1UakZMJwcuG9163My19Z7s03" },
-  growth: { code: "BF30OFF", percentOff: 30, promotionCodeId: "promo_1UakbBJwcuG9163MHJ5xP4EW" },
+  basic: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1Uha48JwcuG9163M11ETwTPe" },
+  essential: { code: "BF20OFF", percentOff: 20, promotionCodeId: "promo_1Uha48JwcuG9163M11ETwTPe" },
+  growth: { code: "BF30OFF", percentOff: 30, promotionCodeId: "promo_1Uha0iJwcuG9163MQPthoTxz" },
 };
 
 /** A promo code the customer validated manually; it overrides the automatic offer at checkout. */
@@ -472,7 +473,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
           // offer for the chosen plan. The worker re-verifies either before applying it.
           ...(appliedCoupon
             ? { promotionCodeId: appliedCoupon.promotionCodeId }
-            : BLACK_FRIDAY_OFFERS[planId as "basic" | "essential" | "growth"]
+            : isBlackFridayActive() && BLACK_FRIDAY_OFFERS[planId as "basic" | "essential" | "growth"]
               ? { promotionCodeId: BLACK_FRIDAY_OFFERS[planId as "basic" | "essential" | "growth"].promotionCodeId }
               : {}),
         });
@@ -774,7 +775,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
                         </p>
                       </button>
                       {/* Black Friday code auto-applied for this plan (hidden once a manual code is in use) */}
-                      {!appliedCoupon && BLACK_FRIDAY_OFFERS[plan.id as "basic" | "essential" | "growth"] && (
+                      {!appliedCoupon && isBlackFridayActive() && BLACK_FRIDAY_OFFERS[plan.id as "basic" | "essential" | "growth"] && (
                         <p
                           className="mt-2 font-semibold leading-[normal] text-[12px] tracking-[-0.22px]"
                           style={{ fontVariationSettings: "'opsz' 14", color: "#15803d" }}

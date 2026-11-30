@@ -35,9 +35,9 @@ interface AppliedCoupon {
  * Same table as the dashboard upgrade page — keep the two in sync.
  */
 const BLACK_FRIDAY_OFFERS: Record<PlanId, { code: string; percentOff: number; promotionCodeId: string }> = {
-  basic: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1UakZMJwcuG9163My19Z7s03' },
-  essential: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1UakZMJwcuG9163My19Z7s03' },
-  growth: { code: 'BF30OFF', percentOff: 30, promotionCodeId: 'promo_1UakbBJwcuG9163MHJ5xP4EW' },
+  basic: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1Uha48JwcuG9163M11ETwTPe' },
+  essential: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1Uha48JwcuG9163M11ETwTPe' },
+  growth: { code: 'BF30OFF', percentOff: 30, promotionCodeId: 'promo_1Uha0iJwcuG9163MQPthoTxz' },
 };
 
 import { BLACK_FRIDAY_CODE_PLANS, couponPlanMismatch, friendlyCouponError, isCouponScopeError } from '@/lib/blackFridayCoupons';

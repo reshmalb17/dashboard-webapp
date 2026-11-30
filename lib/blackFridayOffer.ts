@@ -3,9 +3,9 @@
  * dashboard. Remove this file with the offer (see lib/blackFridayCoupons.ts).
  *
  * OFFER_ENDS_AT matches the Stripe promo expiry in consent-manager
- * src/services/blackFridayOffer.js (BF20OFF / BF30OFF, 2026-11-30 18:29 UTC).
+ * src/services/blackFridayOffer.js (BF20OFF / BF30OFF, 2026-12-01 07:59 UTC = Nov 30 11:59 PM PST).
  */
-export const OFFER_ENDS_AT = Date.UTC(2026, 10, 30, 18, 29, 0);
+export const OFFER_ENDS_AT = Date.UTC(2026, 11, 1, 7, 59, 0);
 
 /** Marketing pricing page — where the login / signup banner sends people. */
 export const BLACK_FRIDAY_PRICING_URL = "https://www.consentbit.com/pricing";

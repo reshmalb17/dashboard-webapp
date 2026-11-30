@@ -14,9 +14,9 @@ import { isBlackFridayActive } from '@/lib/blackFridayOffer';
  * Same table as AddNewSiteModal, the upgrade page and the checkout pages — keep them in sync.
  */
 const BLACK_FRIDAY_OFFERS: Record<'basic' | 'essential' | 'growth', { code: string; percentOff: number; promotionCodeId: string }> = {
-  basic: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1UakZMJwcuG9163My19Z7s03' },
-  essential: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1UakZMJwcuG9163My19Z7s03' },
-  growth: { code: 'BF30OFF', percentOff: 30, promotionCodeId: 'promo_1UakbBJwcuG9163MHJ5xP4EW' },
+  basic: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1Uha48JwcuG9163M11ETwTPe' },
+  essential: { code: 'BF20OFF', percentOff: 20, promotionCodeId: 'promo_1Uha48JwcuG9163M11ETwTPe' },
+  growth: { code: 'BF30OFF', percentOff: 30, promotionCodeId: 'promo_1Uha0iJwcuG9163MQPthoTxz' },
 };
 
 /** A promo code the customer validated manually; it overrides the automatic offer at checkout. */
@@ -184,7 +184,7 @@ export function PricingTable({
         // offer for the chosen plan. The worker re-verifies either before applying it.
         promotionCodeId: appliedCoupon
           ? appliedCoupon.promotionCodeId
-          : BLACK_FRIDAY_OFFERS[planId].promotionCodeId,
+          : isBlackFridayActive() ? BLACK_FRIDAY_OFFERS[planId].promotionCodeId : undefined,
       });
       window.location.assign(data.url);
     } catch (e) {
