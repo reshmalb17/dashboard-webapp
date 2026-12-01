@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { isBlackFridayActive } from '@/lib/blackFridayOffer';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { loadStripe } from '@stripe/stripe-js';
 import {
@@ -536,7 +537,7 @@ interface CheckoutFormProps {
   initBillingEmail?: string;
   planId: PlanId;
   interval: Interval;
-  appliedCoupon: AppliedCoupon;
+  appliedCoupon: AppliedCoupon | null;
   /** true while the automatic Black Friday offer is in effect (no manual code applied). */
   isDefaultOffer: boolean;
   /** A code the customer validated manually; null reverts to the automatic offer. */
@@ -716,7 +717,7 @@ function CheckoutForm({
     }
 
     // Never send a Black Friday code to Stripe for a plan it does not cover.
-    const couponMismatch = !isDefaultOffer ? couponPlanMismatch(appliedCoupon.code, planId) : null;
+    const couponMismatch = !isDefaultOffer && appliedCoupon ? couponPlanMismatch(appliedCoupon.code, planId) : null;
     if (couponMismatch) {
       setError(couponMismatch);
       return;
@@ -779,7 +780,7 @@ function CheckoutForm({
         data = await postCheckout(true);
       }
       if (!data.success) {
-        setError(isCouponScopeError(data.error) ? friendlyCouponError(String(data.error), planId, isDefaultOffer ? null : appliedCoupon.code) : friendlyCardError(data.error));
+        setError(isCouponScopeError(data.error) ? friendlyCouponError(String(data.error), planId, isDefaultOffer || !appliedCoupon ? null : appliedCoupon.code) : friendlyCardError(data.error));
         setIsSubmitting(false);
         return;
       }
@@ -1063,6 +1064,7 @@ function CheckoutForm({
           shown, so the customer can re-enter it (or another code) manually if the discount does
           not come through. A manual code overrides the automatic offer. */}
       <div className="rounded-xl border border-green-200 bg-green-50 p-4">
+        {appliedCoupon && (
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-green-800">
@@ -1091,8 +1093,10 @@ function CheckoutForm({
             </button>
           )}
         </div>
+        )}
 
-        {isDefaultOffer && !showCouponInput && (
+        {/* Link only while an offer runs; otherwise the coupon input below is always visible. */}
+        {isBlackFridayActive() && isDefaultOffer && !showCouponInput && (
           <button
             type="button"
             onClick={() => setShowCouponInput(true)}
@@ -1102,7 +1106,7 @@ function CheckoutForm({
           </button>
         )}
 
-        {isDefaultOffer && showCouponInput && (
+        {isDefaultOffer && (showCouponInput || !isBlackFridayActive()) && (
           <div className="mt-3 space-y-2">
             <div className="flex gap-2">
               <input
@@ -1146,13 +1150,15 @@ function CheckoutForm({
                 {couponError}
               </div>
             )}
-            <button
+            {isBlackFridayActive() && (
+              <button
               type="button"
               onClick={cancelCouponInput}
               className="text-xs text-gray-500 underline underline-offset-2 hover:text-gray-700"
             >
               Cancel
             </button>
+            )}
           </div>
         )}
       </div>
@@ -1287,7 +1293,7 @@ function CheckoutPageInner() {
   // The Black Friday offer for the selected plan is applied by default. A code the
   // customer validates manually overrides it; removing that code falls back to the offer.
   const offer = BLACK_FRIDAY_OFFERS[planId];
-  const defaultCoupon: AppliedCoupon = {
+  const defaultCoupon: AppliedCoupon | null = !isBlackFridayActive() ? null : {
     promotionCodeId: offer.promotionCodeId,
     code: offer.code,
     name: 'Black Friday',
@@ -1298,7 +1304,7 @@ function CheckoutPageInner() {
     durationInMonths: 3,
   };
   const [manualCoupon, setManualCoupon] = useState<AppliedCoupon | null>(null);
-  const appliedCoupon: AppliedCoupon = manualCoupon ?? defaultCoupon;
+  const appliedCoupon: AppliedCoupon | null = manualCoupon ?? defaultCoupon;
 
   const urlT = params.get('t') ?? '';
   // null = still resolving; object = resolved checkout context.

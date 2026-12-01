@@ -16,7 +16,7 @@ import LoadingScreen from "@/components/animations/LoadingScreen";
 import PaymentDone from "@/components/animations//PaymentDone";
 import { safeInvoiceUrl } from "@/lib/safe-redirect";
 // Black Friday pricing design (remove with the offer).
-import { BlackFridayPromoPill, BillingToggle, PlanPrice, TrialPill, bfStyles } from "@/components/pricing/BlackFridayPricing";
+import { BillingToggle, PlanPrice, TrialPill, bfStyles } from "@/components/pricing/BlackFridayPricing";
 import { isBlackFridayActive } from "@/lib/blackFridayOffer";
 /* NEW WORKFLOW (prorated in-place tier change) — Stripe Elements card entry, kept for later.
 import { loadStripe } from "@stripe/stripe-js";
@@ -1302,9 +1302,11 @@ function redirectToDashboard() {
           <div className="text-xl font-semibold ">
             Chose your Payment Plan
           </div>
-          <div className="flex justify-center">
+          {/* Black Friday offer pill with countdown — commented out with the offer. To reuse, add
+              BlackFridayPromoPill back to the "@/components/pricing/BlackFridayPricing" import. */}
+          {/* <div className="flex justify-center">
             <BlackFridayPromoPill />
-          </div>
+          </div> */}
         </div>
         <div className="mx-6 mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-[#E8F3FF] py-[14px] pr-[22px] pl-[30px]">
           <BillingToggle value={billing} onChange={setBilling} />
@@ -1423,9 +1425,9 @@ function redirectToDashboard() {
               manually applied code overrides the offer. */}
           <div className={` rounded-[15px] p-7 relative border-white ${!selected ? 'opacity-50' : ''}`}>
 <img src="/images/smallbox.png" alt="offer" className="absolute inset-0 w-full h-full  rounded-[15px] pointer-events-none" />
-            <div className="relative z-10 text-lg font-semibold mb-1">{isDefaultOffer ? "Black Friday offer" : "Promo code"}</div>
+            <div className="relative z-10 text-lg font-semibold mb-1">{bfActive && isDefaultOffer ? "Black Friday offer" : "Promo code"}</div>
             {!selected && (
-              <p className="relative z-10 text-xs text-[#6b7280] mb-3">Select a plan to see your offer.</p>
+              <p className="relative z-10 text-xs text-[#6b7280] mb-3">{bfActive ? "Select a plan to see your offer." : "Select a plan to apply a promo code."}</p>
             )}
 
             {appliedCoupon && isDefaultOffer && (
@@ -1456,7 +1458,7 @@ function redirectToDashboard() {
               </div>
             )}
 
-            {selected && isDefaultOffer && !showPromoInput && (
+            {selected && bfActive && isDefaultOffer && !showPromoInput && (
               <button
                 type="button"
                 onClick={() => setShowPromoInput(true)}
@@ -1466,7 +1468,8 @@ function redirectToDashboard() {
               </button>
             )}
 
-            {selected && (showPromoInput || !isDefaultOffer) && (
+            {/* No offer running → old design: the promo input is always visible. */}
+            {(!bfActive || (selected && (showPromoInput || !isDefaultOffer))) && (
               <div className="relative z-10 mt-3 flex border border-[#E5E5E5] bg-white pr-1.5 items-center rounded-lg">
                 <input
                   value={promoInput}
@@ -1510,7 +1513,7 @@ function redirectToDashboard() {
               </div>
             )}
 
-            {selected && isDefaultOffer && showPromoInput && (
+            {selected && bfActive && isDefaultOffer && showPromoInput && (
               <button
                 type="button"
                 onClick={clearPromo}

@@ -4,7 +4,7 @@ import { createCheckoutSession, parseApiResponse } from '@/lib/client-api';
 import { analytics } from '@/lib/analytics';
 import { BLACK_FRIDAY_CODE_PLANS, couponPlanMismatch, friendlyCouponError } from '@/lib/blackFridayCoupons';
 // Black Friday pricing design (remove with the offer).
-import { BlackFridayPromoPill, BillingToggle, PlanPrice, TrialPill, bfStyles } from '@/components/pricing/BlackFridayPricing';
+import { BillingToggle, PlanPrice, TrialPill, bfStyles } from '@/components/pricing/BlackFridayPricing';
 import { isBlackFridayActive } from '@/lib/blackFridayOffer';
 
 /**
@@ -203,8 +203,9 @@ export function PricingTable({
 
   return (
     <div className="w-full flex flex-col items-center justify-center gap-6">
-      {/* Black Friday offer pill with countdown (design: "Pricing Black Friday"). */}
-      <BlackFridayPromoPill />
+      {/* Black Friday offer pill with countdown — commented out with the offer. To reuse, add
+          BlackFridayPromoPill back to the '@/components/pricing/BlackFridayPricing' import. */}
+      {/* <BlackFridayPromoPill /> */}
       <div className="w-full max-w-[1292px] bg-white rounded-[29px] shadow-lg overflow-hidden">
 
         {/* Header — MONTHLY / YEARLY toggle + trial pill (Black Friday pricing design). */}
@@ -244,7 +245,9 @@ export function PricingTable({
             <p className="mb-2 text-xs font-medium text-red-600">{checkoutError}</p>
           )}
 
-          {!appliedCoupon && !showCouponInput && (
+          {/* "Have a coupon code?" link only while an offer runs; otherwise the promo input
+              below is always visible (same as the upgrade page and Add New Site modal). */}
+          {bfActive && !appliedCoupon && !showCouponInput && (
             <button
               type="button"
               onClick={() => setShowCouponInput(true)}
@@ -254,7 +257,10 @@ export function PricingTable({
             </button>
           )}
 
-          {(showCouponInput || appliedCoupon) && (
+          {!bfActive && !appliedCoupon && (
+            <p className="text-sm font-semibold text-[#161616]">Promo code</p>
+          )}
+          {(!bfActive || showCouponInput || appliedCoupon) && (
             <div className="mt-3">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative w-[220px] max-w-full">
@@ -313,7 +319,7 @@ export function PricingTable({
                   <span>{couponError}</span>
                 </p>
               )}
-              {!appliedCoupon && (
+              {bfActive && !appliedCoupon && (
                 <button
                   type="button"
                   onClick={clearCoupon}

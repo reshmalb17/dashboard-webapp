@@ -808,7 +808,9 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
               a manually applied code overrides the automatic offer. Validated server-side against
               the logged-in account. */}
           <div className="mt-3 px-[28px]">
-            {!appliedCoupon && !showCouponInput && (
+            {/* "Have a coupon code?" link only while an offer runs; otherwise (old design) the
+                promo input below is always visible. */}
+            {isBlackFridayActive() && !appliedCoupon && !showCouponInput && (
               <button
                 type="button"
                 onClick={() => setShowCouponInput(true)}
@@ -819,7 +821,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
               </button>
             )}
 
-            {(showCouponInput || appliedCoupon) && (
+            {(!isBlackFridayActive() || showCouponInput || appliedCoupon) && (
               <>
                 <label
                   className="mt-4 mb-2 block font-semibold leading-[normal] text-[#161616] text-[14px] tracking-[-0.28px]"
@@ -906,7 +908,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
                     <span>{couponError}</span>
                   </p>
                 )}
-                {!appliedCoupon && (
+                {isBlackFridayActive() && !appliedCoupon && (
                   <button
                     type="button"
                     onClick={clearCoupon}

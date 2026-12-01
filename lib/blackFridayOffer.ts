@@ -18,6 +18,13 @@ export const BLACK_FRIDAY_PERCENT_OFF: Record<"free" | "basic" | "essential" | "
   growth: 30,
 };
 
-export function isBlackFridayActive(now: number = Date.now()): boolean {
-  return now < OFFER_ENDS_AT;
+/**
+ * Offer switch for the whole web app: auto-applied coupon on the six checkout / pricing pages,
+ * struck prices + "% OFF" stamps, the offer card, the promo pill, the bars and the popup.
+ * Black Friday ended 2026-12-01 — the date check is commented out so the offer stays off.
+ * For the next offer: update OFFER_ENDS_AT + the promo ids, then restore the line below.
+ */
+export function isBlackFridayActive(_now: number = Date.now()): boolean {
+  // return _now < OFFER_ENDS_AT;
+  return false;
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useState } from 'react';
+import { isBlackFridayActive } from '@/lib/blackFridayOffer';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { loadStripe } from '@stripe/stripe-js';
 import {
@@ -455,7 +456,7 @@ interface CheckoutFormProps {
   interval: Interval;
   onPlanChange: (p: PlanId) => void;
   onIntervalChange: (i: Interval) => void;
-  appliedCoupon: AppliedCoupon;
+  appliedCoupon: AppliedCoupon | null;
   /** true while the automatic Black Friday offer is in effect (no manual code applied). */
   isDefaultOffer: boolean;
   /** A code the customer validated manually; null reverts to the automatic offer. */
@@ -646,7 +647,7 @@ function CheckoutForm({
     }
 
     // Never send a Black Friday code to Stripe for a plan it does not cover.
-    const couponMismatch = !isDefaultOffer ? couponPlanMismatch(appliedCoupon.code, planId) : null;
+    const couponMismatch = !isDefaultOffer && appliedCoupon ? couponPlanMismatch(appliedCoupon.code, planId) : null;
     if (couponMismatch) {
       setError(couponMismatch);
       return;
@@ -697,7 +698,7 @@ function CheckoutForm({
         subscriptionId?: string;
       };
       if (!data.success) {
-        setError(isCouponScopeError(data.error) ? friendlyCouponError(String(data.error), planId, isDefaultOffer ? null : appliedCoupon.code) : friendlyCardError(data.error));
+        setError(isCouponScopeError(data.error) ? friendlyCouponError(String(data.error), planId, isDefaultOffer || !appliedCoupon ? null : appliedCoupon.code) : friendlyCardError(data.error));
         setIsSubmitting(false);
         return;
       }
@@ -1087,6 +1088,7 @@ function CheckoutForm({
           its code is shown, so the customer can re-enter it (or another code) manually if the
           discount does not come through. A manual code overrides the automatic offer. */}
       <FormSection n={5} title="Coupon">
+        {appliedCoupon && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 p-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-green-800 truncate">
@@ -1115,8 +1117,10 @@ function CheckoutForm({
             </button>
           )}
         </div>
+        )}
 
-        {isDefaultOffer && !showCouponInput && (
+        {/* Link only while an offer runs; otherwise the coupon input below is always visible. */}
+        {isBlackFridayActive() && isDefaultOffer && !showCouponInput && (
           <button
             type="button"
             onClick={() => setShowCouponInput(true)}
@@ -1126,7 +1130,7 @@ function CheckoutForm({
           </button>
         )}
 
-        {isDefaultOffer && showCouponInput && (
+        {isDefaultOffer && (showCouponInput || !isBlackFridayActive()) && (
           <div className="mt-3">
             <Field label="Coupon code" error={couponError}>
               <div className="flex items-center gap-2">
@@ -1159,13 +1163,15 @@ function CheckoutForm({
                 </button>
               </div>
             </Field>
-            <button
+            {isBlackFridayActive() && (
+              <button
               type="button"
               onClick={cancelCouponInput}
               className="mt-2 text-xs text-gray-500 underline underline-offset-2 hover:text-gray-700"
             >
               Cancel
             </button>
+            )}
           </div>
         )}
       </FormSection>
@@ -1233,7 +1239,7 @@ function CheckoutPageInner() {
   // The Black Friday offer for the selected plan is applied by default. A code the
   // customer validates manually overrides it; removing that code falls back to the offer.
   const offer = BLACK_FRIDAY_OFFERS[planId];
-  const defaultCoupon: AppliedCoupon = {
+  const defaultCoupon: AppliedCoupon | null = !isBlackFridayActive() ? null : {
     promotionCodeId: offer.promotionCodeId,
     code: offer.code,
     name: 'Black Friday',
@@ -1244,7 +1250,7 @@ function CheckoutPageInner() {
     durationInMonths: 3,
   };
   const [manualCoupon, setManualCoupon] = useState<AppliedCoupon | null>(null);
-  const appliedCoupon: AppliedCoupon = manualCoupon ?? defaultCoupon;
+  const appliedCoupon: AppliedCoupon | null = manualCoupon ?? defaultCoupon;
   // A manual Black Friday code only covers certain plans. If the customer switches to a
   // plan it does not cover, drop it so the automatic offer for the new plan applies
   // instead of Stripe rejecting the payment.

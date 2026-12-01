@@ -6,8 +6,9 @@ import { redirect } from "next/navigation";
 import { DashboardSessionProvider } from "./DashboardSessionProvider";
 import PostSetupOverlay from "./components/PostSetupOverlay";
 import SetPasswordPrompt from "./components/SetPasswordPrompt";
-import DashboardPromoPopup from "./components/DashboardPromoPopup";
-import DashboardBlackFridayBar from "./components/DashboardBlackFridayBar";
+// Black Friday offer (ended 2026-12-01) — commented out, re-enable for the next offer.
+// import DashboardPromoPopup from "./components/DashboardPromoPopup";
+// import DashboardBlackFridayBar from "./components/DashboardBlackFridayBar";
 import Footer from "@/components/auth/Footer";
 import Header from "./components/header";
 import DashboardTabs from "./components/DashboardTabs";
@@ -29,8 +30,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <DashboardSessionProvider>
       <div className="min-h-screen flex flex-col">
-        {/* Black Friday banner → the site's upgrade page. Remove with the offer. */}
-        <DashboardBlackFridayBar />
+        {/* Black Friday banner → the site's upgrade page. Commented out with the offer. */}
+        {/* <DashboardBlackFridayBar /> */}
         {/* <Header />
         <div className="max-w-[1148px] mx-auto pb-4.25 w-full">
           <DashboardTabs />
@@ -42,8 +43,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <PostSetupOverlay />
       </Suspense>
       <SetPasswordPrompt />
-      {/* Black Friday popup, once per login. Remove with the offer. */}
-      <DashboardPromoPopup />
+      {/* Black Friday popup, once per login. Commented out with the offer. */}
+      {/* <DashboardPromoPopup /> */}
       <PendingTeamInviteRedirect />
     </DashboardSessionProvider>
   );
