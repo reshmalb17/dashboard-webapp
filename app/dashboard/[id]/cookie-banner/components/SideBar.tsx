@@ -1,17 +1,18 @@
 "use client";
+import TipBubble from "./ui/TipBubble";
 import  { useEffect, useState } from "react";
 import svgPaths from "./svg";
 
 /** Cookie Banner → Settings tab (cross-domain consent, disable banner on pages). On live since 2026-11-28. */
 export const SHOW_BANNER_SETTINGS = true;
 
-function Tooltip({ text, children }: { text: string; children: React.ReactNode }) {
+function Tooltip({ text, children, hidden }: { text: string; children: React.ReactNode; hidden?: boolean }) {
+  // No tip on the tab that is already open: it covered the top of that tab's own content.
+  if (hidden) return <span className="relative inline-flex w-full">{children}</span>;
   return (
     <span className="relative group inline-flex w-full">
       {children}
-      <span className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 w-max max-w-[200px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal">
-        {text}
-      </span>
+      <TipBubble side="right" maxWidth={200}>{text}</TipBubble>
     </span>
   );
 }
@@ -22,9 +23,11 @@ interface SidebarProps {
   setActive: (active: string) => void;
   effectivePlanId?: string;
   isLegacy?: boolean;
+  /** IAB TCF banner: the Content tab is only the language picker. */
+  iabEnabled?: boolean;
 }
 
-export function Sidebar({ active, setActive, effectivePlanId, isLegacy }: SidebarProps) {
+export function Sidebar({ active, setActive, effectivePlanId, isLegacy, iabEnabled }: SidebarProps) {
   // Defer plan check until after mount to avoid server/client hydration mismatch.
   // Server doesn't have session data, so effectivePlanId is always empty there.
   const [mounted, setMounted] = useState(false);
@@ -34,7 +37,13 @@ export function Sidebar({ active, setActive, effectivePlanId, isLegacy }: Sideba
   const isFree = planKey === "free" && !isLegacy;
   const menuItems = [
     { name: "General", icon: "general", tip: "Configure consent regulation (GDPR / CCPA) and region settings." },
-    { name: "Content", icon: "content", tip: "Edit banner title, description, button labels and cookie policy link." },
+    {
+      name: "Content",
+      icon: "content",
+      tip: iabEnabled
+        ? "Choose the banner language. IAB TCF banner text is fixed and can't be edited."
+        : "Edit banner title, description, button labels and cookie policy link.",
+    },
     { name: "Layout", icon: "layout", tip: "Set banner position, shape, border radius and animation style." },
     { name: "Colors", icon: "colors", tip: "Customise background, text and button colors." },
     { name: "Type", icon: "type", tip: "Choose font family, weight and text alignment for the banner." },
@@ -46,7 +55,9 @@ export function Sidebar({ active, setActive, effectivePlanId, isLegacy }: Sideba
   ];
 
   return (
-    <div className=" h-screen w-[172px] bg-white border-r border-gray-200 flex flex-col sticky top-0 self-start ">
+    // z-[35]: above the editor column (z-index 30 when it floats on narrower screens), so the
+    // tab tips are not cut off by it. Below the panel toggle (z-40) and the popups.
+    <div className=" h-screen w-[172px] bg-white border-r border-gray-200 flex flex-col sticky top-0 self-start z-[35] ">
 
       {menuItems.map((item) => {
         const isActive = active === item.name;
@@ -62,11 +73,13 @@ export function Sidebar({ active, setActive, effectivePlanId, isLegacy }: Sideba
         const disabled = lockedForFree;
 
         return (
-          <Tooltip key={item.name} text={disabled ? (lockedForFree ? "Upgrade your plan to unlock this tab." : "Not available in this mode.") : item.tip}>
+          <Tooltip key={item.name} hidden={isActive} text={disabled ? (lockedForFree ? "Upgrade your plan to unlock this tab." : "Not available in this mode.") : item.tip}>
           <button
             onClick={() => setActive(item.name)}
             disabled={disabled}
-            className={`relative flex items-center gap-4 px-6 h-16 text-left transition-all w-full
+            // disabled:pointer-events-none: a disabled button swallows hover in some browsers,
+            // so the hover goes to the wrapper and the "Upgrade your plan" tip still shows.
+            className={`relative flex items-center gap-4 px-6 h-16 text-left transition-all w-full disabled:pointer-events-none
               ${isActive ? "bg-[#E6F1FD]" : "hover:bg-gray-50"}
             `}
           >

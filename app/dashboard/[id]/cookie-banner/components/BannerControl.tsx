@@ -1,5 +1,6 @@
 'use client';
 
+import TipBubble from "./ui/TipBubble";
 import React from 'react';
 import type { BannerLayoutValue } from './bannerAppearance';
 
@@ -7,9 +8,7 @@ function Tooltip({ text, children, align = 'left' }: { text: string; children: R
   return (
     <span className="relative group inline-flex items-center">
       {children}
-      <span className={`pointer-events-none absolute bottom-full mb-2 w-max max-w-[220px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs font-normal text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal ${align === 'right' ? 'right-0' : 'left-0'}`}>
-        {text}
-      </span>
+      <TipBubble align={align === 'right' ? 'right' : 'left'} maxWidth={220}>{text}</TipBubble>
     </span>
   );
 }
@@ -93,9 +92,7 @@ export default function BannerControl({ value, onChange }: Props) {
                 </svg>
               )}
               <span className="text-sm text-[#111827] ml-1">{pos.label}</span>
-              <span className={`pointer-events-none absolute bottom-full mb-2 w-max max-w-[220px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal ${pos.tipAlign === 'right' ? 'right-0' : 'left-0'}`}>
-                {pos.tip}
-              </span>
+              <TipBubble align={pos.tipAlign === 'right' ? 'right' : 'left'} maxWidth={220}>{pos.tip}</TipBubble>
             </button>
           ))}
         </div>
@@ -128,9 +125,7 @@ export default function BannerControl({ value, onChange }: Props) {
                 <span className="text-sm text-[#111827]">
                   {a === 'bottom-left' ? 'Bottom left' : 'Bottom right'}
                 </span>
-                <span className={`pointer-events-none absolute bottom-full mb-2 w-max max-w-[220px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal ${a === 'bottom-right' ? 'right-0' : 'left-0'}`}>
-                  {a === 'bottom-left' ? 'Pin the banner box to the bottom-left corner of the screen.' : 'Pin the banner box to the bottom-right corner of the screen.'}
-                </span>
+                <TipBubble align={a === 'bottom-right' ? 'right' : 'left'} maxWidth={220}>{a === 'bottom-left' ? 'Pin the banner box to the bottom-left corner of the screen.' : 'Pin the banner box to the bottom-right corner of the screen.'}</TipBubble>
               </label>
             );
           })}

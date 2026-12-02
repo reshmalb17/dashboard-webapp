@@ -1,4 +1,5 @@
 "use client";
+import TipBubble from "./ui/TipBubble";
 import  { useState } from 'react';
 import { useAppContext } from "@/app/context/AppProvider";
 import type { TypeSettings } from './bannerAppearance';
@@ -7,9 +8,7 @@ function Tooltip({ text, children, align = 'left' }: { text: string; children: R
   return (
     <span className="relative group inline-flex items-center">
       {children}
-      <span className={`pointer-events-none absolute bottom-full mb-2 w-max max-w-[220px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal ${align === 'right' ? 'right-0' : 'left-0'}`}>
-        {text}
-      </span>
+      <TipBubble align={align === 'right' ? 'right' : 'left'} maxWidth={220}>{text}</TipBubble>
     </span>
   );
 }
@@ -175,9 +174,7 @@ const FontPickerPanel: React.FC<Props> = ({ value, onChange }) => {
                     {a === 'center' && <AlignCenterIcon active={alignment === 'center'} />}
                     {a === 'right' && <AlignRightIcon active={alignment === 'right'} />}
                   </button>
-                  <span className={`pointer-events-none absolute bottom-full mb-2 w-max max-w-[160px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal ${a === 'left' ? 'left-0' : 'right-0'}`}>
-                    {tipText}
-                  </span>
+                  <TipBubble align={a === 'left' ? 'left' : 'right'} maxWidth={160}>{tipText}</TipBubble>
                 </div>
               );
             })}

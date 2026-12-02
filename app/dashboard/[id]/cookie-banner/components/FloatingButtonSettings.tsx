@@ -1,12 +1,11 @@
+import TipBubble from "./ui/TipBubble";
 
 
 function Tooltip({ text, children }: { text: string; children: React.ReactNode }) {
   return (
     <span className="relative group inline-flex items-center">
       {children}
-      <span className="pointer-events-none absolute bottom-full right-0 mb-2 w-max max-w-[220px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs font-normal text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal">
-        {text}
-      </span>
+      <TipBubble align="right" maxWidth={220}>{text}</TipBubble>
     </span>
   );
 }
@@ -72,9 +71,7 @@ export function FloatingButtonSettings({
                   Bottom left
                 </span>
               </label>
-              <span className="pointer-events-none absolute bottom-full left-0 mb-2 w-max max-w-[200px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs font-normal text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal">
-                Pin the floating button to the bottom-left corner.
-              </span>
+              <TipBubble align="left" maxWidth={200}>Pin the floating button to the bottom-left corner.</TipBubble>
             </div>
 
             {/* Bottom Right */}
@@ -92,9 +89,7 @@ export function FloatingButtonSettings({
                   Bottom right
                 </span>
               </label>
-              <span className="pointer-events-none absolute bottom-full right-0 mb-2 w-max max-w-[200px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs font-normal text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal">
-                Pin the floating button to the bottom-right corner.
-              </span>
+              <TipBubble align="right" maxWidth={200}>Pin the floating button to the bottom-right corner.</TipBubble>
             </div>
 
           </div>

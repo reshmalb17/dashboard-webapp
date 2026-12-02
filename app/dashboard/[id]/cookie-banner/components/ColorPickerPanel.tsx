@@ -1,5 +1,6 @@
 "use client";
 
+import TipBubble from "./ui/TipBubble";
 import React, { useEffect, useRef, useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { useAppContext } from "@/app/context/AppProvider";
@@ -161,9 +162,7 @@ const ColorPickerPanel: React.FC<Props> = ({
         <label className="text-sm text-[#111827]">{label}</label>
 
         <div className="relative group" ref={popoverRef}>
-          <span className="pointer-events-none absolute bottom-full right-0 mb-2 w-max max-w-[200px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal">
-            {tooltip}
-          </span>
+          <TipBubble align="right" maxWidth={200}>{tooltip}</TipBubble>
           <div className="flex items-center w-[150px] h-[36px] bg-[#F9F9FA] border border-[#E5E5E5] rounded-lg overflow-hidden">
             {/* Swatch — click opens picker */}
             <button

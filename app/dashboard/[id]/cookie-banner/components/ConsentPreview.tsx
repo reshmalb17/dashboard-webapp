@@ -1,5 +1,6 @@
 "use client";
 
+import TipBubble from "./ui/TipBubble";
 import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Image from 'next/image';
 import { getBannerLanguage, getTranslation } from "./translations";
@@ -58,9 +59,7 @@ function Tooltip({ text, children }: { text: string; children: React.ReactNode }
   return (
     <span className="relative group inline-flex items-center">
       {children}
-      <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-max max-w-[200px] rounded-lg border border-[#e5e7eb] bg-white px-3 py-1.5 text-xs font-normal text-[#374151] shadow-md opacity-0 group-hover:opacity-100 transition-opacity z-50 whitespace-normal">
-        {text}
-      </span>
+      <TipBubble maxWidth={200}>{text}</TipBubble>
     </span>
   );
 }
@@ -509,7 +508,8 @@ export default function ConsentPreview({
             {showSaveToast ? (
               <div
                 role="status"
-                className="absolute right-0 bottom-full mb-2 flex items-center justify-between gap-3 rounded-md bg-[#007aff] px-4 py-2 text-xs text-white shadow-md min-w-[220px]"
+                // Below the button (2026-12-03): above it, the page's top edge cut it off.
+                className="absolute right-0 top-full mt-2 z-50 flex items-center justify-between gap-3 rounded-md bg-[#007aff] px-4 py-2 text-xs text-white shadow-md min-w-[220px]"
               >
                 <span className="whitespace-nowrap">Changes saved</span>
                 <button

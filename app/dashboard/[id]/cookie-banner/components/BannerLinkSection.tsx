@@ -1,5 +1,6 @@
 "use client";
 
+import TipBubble from "./ui/TipBubble";
 import { useState } from "react";
 
 
@@ -98,10 +99,7 @@ export function BannerLinkSection() {
           </h3>
           <div className="relative group ml-1">
             <Info className="w-3.5 h-3.5 text-[#9CA3AF] cursor-default" />
-            <div className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 bg-white border border-gray-200 shadow-md text-[#374151] text-[11px] leading-relaxed rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-50">
-              Add this custom attribute to any existing link or button on your site so visitors can reopen the banner. Works in any framework (Webflow, Framer, WordPress, custom code, etc.).
-              <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-200" />
-            </div>
+            <TipBubble maxWidth={224}>Add this custom attribute to any existing link or button on your site so visitors can reopen the banner. Works in any framework (Webflow, Framer, WordPress, custom code, etc.).</TipBubble>
           </div>
         </div>
 
