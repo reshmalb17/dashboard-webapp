@@ -6,6 +6,10 @@ import BannerControl from "./BannerControl";
 import ColorPickerPanel from "./ColorPickerPanel";
 import FontPickerPanel from "./FontPickerPanel";
 import RegionalLanguagesCard, { DEFAULT_REGIONAL_LANGUAGES, type RegionalLanguages } from "./RegionalLanguagesCard";
+import PageLanguagesCard, { DEFAULT_PAGE_LANGUAGES, readPageLanguagesConfig, pageLanguagePreviewText, type PageLanguages } from "./PageLanguagesCard";
+import { BANNER_LANGUAGES_LIVE, BANNER_REGION_LIVE, GCM_CARD_LIVE } from "./bannerLanguagesSwitch";
+import GoogleConsentModeCard from "./GoogleConsentModeCard";
+import BannerRegionCard, { DEFAULT_BANNER_REGION, bannerRegionKey, readBannerRegion, serializeBannerRegion, type BannerRegion } from "./BannerRegionCard";
 import { fixCcpaLinkLabel, fixCcpaLinkLabelInText } from "./ccpaLinkTitle";
 import { CookieNoticeAccordion2 } from "./CookieNoticeAccordion2";
 import GoogleConsentModeTemplate from "./GoogleConsentModeTemplate";
@@ -228,6 +232,24 @@ export default function page({ siteId }: { siteId: string }) {
   /** Regional requirements (General tab): translations.config.regionalLanguages. */
   const [regionalLanguages, setRegionalLanguages] = useState<RegionalLanguages>(DEFAULT_REGIONAL_LANGUAGES);
   const [lastSavedRegionalLanguages, setLastSavedRegionalLanguages] = useState<RegionalLanguages | null>(null);
+  /** Banner languages (General tab): translations.config.pageLanguages. Dirty state rides on
+   *  regionalDirty. Switched off by BANNER_LANGUAGES_LIVE (bannerLanguagesSwitch.ts). */
+  const [pageLanguages, setPageLanguages] = useState<PageLanguages>(DEFAULT_PAGE_LANGUAGES);
+  const [lastSavedPageLanguages, setLastSavedPageLanguages] = useState<PageLanguages | null>(null);
+  /** Banner languages "Preview" button: the page language the preview shows; null = main language. */
+  const [previewPageLang, setPreviewPageLang] = useState<string | null>(null);
+  /** Banner region (General tab): translations.config.bannerRegion. Worldwide by default.
+   *  Switched off by BANNER_REGION_LIVE (bannerLanguagesSwitch.ts). */
+  const [bannerRegion, setBannerRegion] = useState<BannerRegion>(DEFAULT_BANNER_REGION);
+  const [lastSavedBannerRegion, setLastSavedBannerRegion] = useState<BannerRegion | null>(null);
+  /** Google Consent Mode card (General tab), switched off by GCM_CARD_LIVE (bannerLanguagesSwitch.ts).
+   *  gcmDebug: translations.config.gcmDebug, off by default.
+   *  gcmSupport / gcmTagsBeforeConsent: "1" unless switched off (both on = Advanced). Read by cdnM.js. */
+  const [gcmDebug, setGcmDebug] = useState<boolean>(false);
+  const [lastSavedGcmDebug, setLastSavedGcmDebug] = useState<boolean | null>(null);
+  const [gcmSupport, setGcmSupport] = useState<boolean>(true);
+  const [gcmTagsBeforeConsent, setGcmTagsBeforeConsent] = useState<boolean>(true);
+  const [lastSavedGcmMode, setLastSavedGcmMode] = useState<string | null>(null);
   /** Draft + baseline for Layout / Colors / Type — published with content in one action. */
   const [appearance, setAppearance] = useState<AppearanceState>(DEFAULT_APPEARANCE);
   const [lastSavedAppearance, setLastSavedAppearance] = useState<AppearanceState | null>(null);
@@ -357,47 +379,87 @@ export default function page({ siteId }: { siteId: string }) {
   });
 
   const contentForPreview = useMemo(() => {
+    // Banner languages "Preview": same switches and links, text from the chosen page
+    // language (our defaults + the owner's edits), as the worker builds it.
+    const P =
+      previewPageLang && pageLanguages.languages.includes(previewPageLang)
+        ? pageLanguagePreviewText(pageLanguages, previewPageLang)
+        : null;
+    const src = !P
+      ? contentSettings
+      : {
+          ...contentSettings,
+          title: P.title,
+          acceptAll: P.acceptAll,
+          preferencesLabel: P.customise,
+          preferenceTitle: P.cookiePreferences,
+          preferenceMessage: P.managePreferences,
+          cookiePolicyLabel: P.privacyPolicy,
+          gdpr: {
+            ...contentSettings.gdpr,
+            message: P.description,
+            rejectAll: P.rejectAll,
+            saveMyPreferencesLabel: P.saveMyPreferences,
+          },
+          ccpa: {
+            ...contentSettings.ccpa,
+            message: P.ccpaDescription || P.description,
+            doNotSellLabel: P.doNotSell,
+            optOutTitle: P.optOutPreference,
+            optOutMessage: P.ccpaOptOutPreferenceIntro,
+            saveMyPreferencesLabel: P.saveMyPreferences,
+            cancelLabel: P.cancel,
+          },
+          categories: {
+            ...contentSettings.categories,
+            necessary: { name: P.essential, description: P.essentialDescription },
+            analytics: { name: P.analytics, description: P.analyticsDescription },
+            marketing: { name: P.marketing, description: P.marketingDescription },
+            preferences: { name: P.preferences, description: P.preferencesDescription },
+            alwaysActiveLabel: P.alwaysActive,
+          },
+        };
     if (activeContentBannerType === 'ccpa') {
       return {
-        title: contentSettings.title,
-        message: contentSettings.ccpa.message,
-        acceptAll: contentSettings.acceptAll,
-        doNotSellLabel: contentSettings.ccpa.doNotSellLabel,
-        preferencesLabel: contentSettings.preferencesLabel,
-        preferenceTitle: contentSettings.preferenceTitle,
-        preferenceMessage: contentSettings.preferenceMessage,
-        ccpaOptOutTitle: contentSettings.ccpa.optOutTitle,
-        ccpaOptOutMessage: contentSettings.ccpa.optOutMessage,
-        ccpaCancelLabel: contentSettings.ccpa.cancelLabel,
-        saveMyPreferencesLabel: contentSettings.ccpa.saveMyPreferencesLabel,
-        closeButton: contentSettings.closeButton,
-        rejectButton: contentSettings.rejectButton,
-        customizeButton: contentSettings.customizeButton,
-        cookiePolicyLink: contentSettings.cookiePolicyLink,
-        cookiePolicyLabel: contentSettings.cookiePolicyLabel,
-        privacyPolicyUrl: contentSettings.privacyPolicyUrl,
+        title: src.title,
+        message: src.ccpa.message,
+        acceptAll: src.acceptAll,
+        doNotSellLabel: src.ccpa.doNotSellLabel,
+        preferencesLabel: src.preferencesLabel,
+        preferenceTitle: src.preferenceTitle,
+        preferenceMessage: src.preferenceMessage,
+        ccpaOptOutTitle: src.ccpa.optOutTitle,
+        ccpaOptOutMessage: src.ccpa.optOutMessage,
+        ccpaCancelLabel: src.ccpa.cancelLabel,
+        saveMyPreferencesLabel: src.ccpa.saveMyPreferencesLabel,
+        closeButton: src.closeButton,
+        rejectButton: src.rejectButton,
+        customizeButton: src.customizeButton,
+        cookiePolicyLink: src.cookiePolicyLink,
+        cookiePolicyLabel: src.cookiePolicyLabel,
+        privacyPolicyUrl: src.privacyPolicyUrl,
       };
     }
 
     return {
-      title: contentSettings.title,
-      message: contentSettings.gdpr.message,
-      acceptAll: contentSettings.acceptAll,
-      rejectAll: contentSettings.gdpr.rejectAll,
-      preferencesLabel: contentSettings.preferencesLabel,
-      preferenceTitle: contentSettings.preferenceTitle,
-      preferenceMessage: contentSettings.preferenceMessage,
-      saveMyPreferencesLabel: contentSettings.gdpr.saveMyPreferencesLabel,
-      closeButton: contentSettings.closeButton,
-      rejectButton: contentSettings.rejectButton,
-      customizeButton: contentSettings.customizeButton,
-      cookiePolicyLink: contentSettings.cookiePolicyLink,
-      cookiePolicyLabel: contentSettings.cookiePolicyLabel,
-      privacyPolicyUrl: contentSettings.privacyPolicyUrl,
-      googlePrivacyLink: contentSettings.googlePrivacyLink,
-      categories: contentSettings.categories,
+      title: src.title,
+      message: src.gdpr.message,
+      acceptAll: src.acceptAll,
+      rejectAll: src.gdpr.rejectAll,
+      preferencesLabel: src.preferencesLabel,
+      preferenceTitle: src.preferenceTitle,
+      preferenceMessage: src.preferenceMessage,
+      saveMyPreferencesLabel: src.gdpr.saveMyPreferencesLabel,
+      closeButton: src.closeButton,
+      rejectButton: src.rejectButton,
+      customizeButton: src.customizeButton,
+      cookiePolicyLink: src.cookiePolicyLink,
+      cookiePolicyLabel: src.cookiePolicyLabel,
+      privacyPolicyUrl: src.privacyPolicyUrl,
+      googlePrivacyLink: src.googlePrivacyLink,
+      categories: src.categories,
     };
-  }, [activeContentBannerType, contentSettings]);
+  }, [activeContentBannerType, contentSettings, previewPageLang, pageLanguages]);
 
   // IMPORTANT: do not continuously sync this from `site` after mount.
   // Otherwise, there are race/timing cases where `site` lags behind the dropdown selection
@@ -552,6 +614,24 @@ export default function page({ siteId }: { siteId: string }) {
         setRegionalLanguages(rlState);
         setLastSavedRegionalLanguages(rlState);
 
+        const plState = readPageLanguagesConfig(cfgTr.pageLanguages);
+        setPageLanguages(plState);
+        setLastSavedPageLanguages(plState);
+
+        // Google Consent Mode card. Debug: missing / anything but "1" = off. Mode: on unless "0".
+        const gdState = String(cfgTr.gcmDebug ?? "") === "1";
+        setGcmDebug(gdState);
+        setLastSavedGcmDebug(gdState);
+        const gsState = String(cfgTr.gcmSupport ?? "") !== "0";
+        const gtState = String(cfgTr.gcmTagsBeforeConsent ?? "") !== "0";
+        setGcmSupport(gsState);
+        setGcmTagsBeforeConsent(gtState);
+        setLastSavedGcmMode(`${gsState ? 1 : 0}${gtState ? 1 : 0}`);
+
+        const brState = readBannerRegion(cfgTr.bannerRegion);
+        setBannerRegion(brState);
+        setLastSavedBannerRegion(brState);
+
         const app = appearanceFromCustomization(customization);
         setAppearance(app);
         setLastSavedAppearance(app);
@@ -649,6 +729,11 @@ export default function page({ siteId }: { siteId: string }) {
         setLastSavedFloatingButton(fbDefault);
         setRegionalLanguages(DEFAULT_REGIONAL_LANGUAGES);
         setLastSavedRegionalLanguages(DEFAULT_REGIONAL_LANGUAGES);
+        setBannerRegion(DEFAULT_BANNER_REGION);
+        setLastSavedBannerRegion(DEFAULT_BANNER_REGION);
+        setGcmSupport(true);
+        setGcmTagsBeforeConsent(true);
+        setLastSavedGcmMode("11");
         setHideBranding(false);
         setLastSavedHideBranding(false);
         setLastPublishedBothFocus(bothContentFocusRef.current);
@@ -797,8 +882,13 @@ export default function page({ siteId }: { siteId: string }) {
 
   const regionalDirty = useMemo(() => {
     if (!lastSavedRegionalLanguages) return false;
-    return JSON.stringify(regionalLanguages) !== JSON.stringify(lastSavedRegionalLanguages);
-  }, [regionalLanguages, lastSavedRegionalLanguages]);
+    if (JSON.stringify(regionalLanguages) !== JSON.stringify(lastSavedRegionalLanguages)) return true;
+    if (BANNER_REGION_LIVE && lastSavedBannerRegion !== null && bannerRegionKey(bannerRegion) !== bannerRegionKey(lastSavedBannerRegion)) return true;
+    if (GCM_CARD_LIVE && lastSavedGcmDebug !== null && gcmDebug !== lastSavedGcmDebug) return true;
+    if (GCM_CARD_LIVE && lastSavedGcmMode !== null && `${gcmSupport ? 1 : 0}${gcmTagsBeforeConsent ? 1 : 0}` !== lastSavedGcmMode) return true;
+    if (!BANNER_LANGUAGES_LIVE) return false;
+    return !!lastSavedPageLanguages && JSON.stringify(pageLanguages) !== JSON.stringify(lastSavedPageLanguages);
+  }, [regionalLanguages, lastSavedRegionalLanguages, pageLanguages, lastSavedPageLanguages, bannerRegion, lastSavedBannerRegion, gcmDebug, lastSavedGcmDebug, gcmSupport, gcmTagsBeforeConsent, lastSavedGcmMode]);
 
 
   const appearanceDirty = useMemo(() => {
@@ -880,6 +970,10 @@ export default function page({ siteId }: { siteId: string }) {
     setLastSavedLangCode(selectedLangCode);
     setLastSavedFloatingButton(floatingButton);
     setLastSavedRegionalLanguages(regionalLanguages);
+    setLastSavedPageLanguages(pageLanguages);
+    setLastSavedGcmDebug(gcmDebug);
+    setLastSavedGcmMode(`${gcmSupport ? 1 : 0}${gcmTagsBeforeConsent ? 1 : 0}`);
+    setLastSavedBannerRegion(bannerRegion);
     setLastSavedAppearance(appearance);
     setLastSavedHideBranding(hideBranding);
     setLastPublishedBothFocus(bothContentFocus);
@@ -913,6 +1007,22 @@ export default function page({ siteId }: { siteId: string }) {
           googlePrivacyLink: contentSettings.googlePrivacyLink ? "1" : "0",
             // Quebec / Brazil local language (RegionalLanguagesCard); the worker applies it + the plan.
             regionalLanguages,
+            // Banner languages (PageLanguagesCard); the worker applies it + the plan. Not sent
+            // while the card is switched off, so stored values are left untouched.
+            ...(BANNER_LANGUAGES_LIVE ? { pageLanguages } : {}),
+            // Banner region (BannerRegionCard): where the GDPR / CCPA banner is shown. Read by
+            // cdnM.js. Not sent while the card is switched off.
+            ...(BANNER_REGION_LIVE ? { bannerRegion: serializeBannerRegion(bannerRegion) } : {}),
+            // Google Consent Mode card: debug "1" = on; support / tags-before-consent "0"/"1"
+            // (both "1" = Advanced, tags "0" = Basic, support "0" = Off). Read by cdnM.js.
+            // Not sent while the card is switched off, so stored values are left untouched.
+            ...(GCM_CARD_LIVE
+              ? {
+                  gcmDebug: gcmDebug ? "1" : "0",
+                  gcmSupport: gcmSupport ? "1" : "0",
+                  gcmTagsBeforeConsent: gcmTagsBeforeConsent ? "1" : "0",
+                }
+              : {}),
         },
         en: {
           ...(((prev && prev.translations && prev.translations.en) || {})),
@@ -971,6 +1081,11 @@ export default function page({ siteId }: { siteId: string }) {
     currentRegulationSnapshot,
     floatingButton,
     regionalLanguages,
+    pageLanguages,
+    gcmDebug,
+    gcmSupport,
+    gcmTagsBeforeConsent,
+    bannerRegion,
     hideBranding,
     iabEnabled,
     googleAcEnabled,
@@ -1044,6 +1159,22 @@ export default function page({ siteId }: { siteId: string }) {
             googlePrivacyLink: contentSettings.googlePrivacyLink ? "1" : "0",
             // Quebec / Brazil local language (RegionalLanguagesCard); the worker applies it + the plan.
             regionalLanguages,
+            // Banner languages (PageLanguagesCard); the worker applies it + the plan. Not sent
+            // while the card is switched off, so stored values are left untouched.
+            ...(BANNER_LANGUAGES_LIVE ? { pageLanguages } : {}),
+            // Banner region (BannerRegionCard): where the GDPR / CCPA banner is shown. Read by
+            // cdnM.js. Not sent while the card is switched off.
+            ...(BANNER_REGION_LIVE ? { bannerRegion: serializeBannerRegion(bannerRegion) } : {}),
+            // Google Consent Mode card: debug "1" = on; support / tags-before-consent "0"/"1"
+            // (both "1" = Advanced, tags "0" = Basic, support "0" = Off). Read by cdnM.js.
+            // Not sent while the card is switched off, so stored values are left untouched.
+            ...(GCM_CARD_LIVE
+              ? {
+                  gcmDebug: gcmDebug ? "1" : "0",
+                  gcmSupport: gcmSupport ? "1" : "0",
+                  gcmTagsBeforeConsent: gcmTagsBeforeConsent ? "1" : "0",
+                }
+              : {}),
             floatingButtonEnabled: floatingButton.enabled ? "1" : "0",
             floatingButtonPosition: floatingButton.position,
           },
@@ -1225,6 +1356,22 @@ export default function page({ siteId }: { siteId: string }) {
     window.sessionStorage.setItem(iabSessionKey, iabEnabled ? "1" : "0");
   }, [iabEnabled, iabSessionKey, iabHydrated]);
   const isToggleEnabled =site?.planId==="growth" || site?.planId==="essential";
+  // Banner languages (extra page languages): Growth only. Every plan keeps the 9-language
+  // "Select Language" dropdown in the Content tab. Off entirely until BANNER_LANGUAGES_LIVE.
+  const canUsePageLanguages = BANNER_LANGUAGES_LIVE && site?.planId === "growth" && !subEnded;
+  // The language preview belongs to the Banner languages card: drop it when the user
+  // leaves the General tab, switches to IAB, or the language is no longer selected.
+  useEffect(() => {
+    if (!previewPageLang) return;
+    if (
+      active !== "General" ||
+      iabEnabled ||
+      !canUsePageLanguages ||
+      !pageLanguages.languages.includes(previewPageLang)
+    ) {
+      setPreviewPageLang(null);
+    }
+  }, [previewPageLang, active, iabEnabled, canUsePageLanguages, pageLanguages]);
   // Free plan should not have access to Content/Layout/Type sections.
   useEffect(() => {
     if (!isFreePlan) return;
@@ -1235,6 +1382,9 @@ export default function page({ siteId }: { siteId: string }) {
   const sitePlanId = sites.find((s: any) => String(s?.id) === String(activeSiteId))?.planId;
   const resolvedPlanId = sitePlanId || effectivePlanId || "";
   /** Removing ConsentBit branding is a Growth-plan feature. */
+  /** Banner region is Growth only. The site's own live plan, as the worker sees it
+   *  (an ended subscription is served as free), not the account fallback. */
+  const canUseBannerRegion = String(site?.planId || "").toLowerCase() === "growth" && !subEnded;
   const canRemoveBranding = String(resolvedPlanId).toLowerCase() === "growth";
   /** What the CDN will actually serve: the flag only takes effect on Growth. */
   const brandingHiddenInPreview = canRemoveBranding && hideBranding;
@@ -1267,6 +1417,7 @@ export default function page({ siteId }: { siteId: string }) {
         setActive={setActive}
         effectivePlanId={resolvedPlanId}
         isLegacy={isLegacySite}
+        iabEnabled={iabEnabled}
       />
       {/* Settings tab: full-width page (cross-domain consent), no editor column or preview. */}
       {SHOW_BANNER_SETTINGS && active === "Settings" && (
@@ -1345,6 +1496,22 @@ export default function page({ siteId }: { siteId: string }) {
               </p>
             </div>
 
+            {/* Banner region: Growth plan only (locked with an upgrade prompt otherwise);
+                GDPR, CCPA and GDPR + CCPA (not IAB). Same rule as the worker (cdnM.js).
+                NOT LIVE: off until BANNER_REGION_LIVE is true (bannerLanguagesSwitch.ts). */}
+            {BANNER_REGION_LIVE && !iabEnabled && (
+              <BannerRegionCard
+                value={bannerRegion}
+                onChange={setBannerRegion}
+                consentType={consentType}
+                locked={!canUseBannerRegion}
+                onUpgrade={() => {
+                  analytics.upgradeCtaClicked("cookie_banner_region", String(siteId), resolvedPlanId);
+                  router.push(`/dashboard/${siteId}/upgrade`);
+                }}
+              />
+            )}
+
             {/* Essential/Growth only, and hidden while the IAB TCF banner is selected. */}
             {isToggleEnabled && !iabEnabled && (
               <RegionalLanguagesCard
@@ -1353,6 +1520,23 @@ export default function page({ siteId }: { siteId: string }) {
                 isPaidPlan={isToggleEnabled}
                 iabActive={iabEnabled}
                 onUpgrade={() => router.push(`/dashboard/${siteId}/upgrade`)}
+              />
+            )}
+
+            {/* Banner languages: main language (all plans) + extra page languages (Growth,
+                max 10). Hidden under IAB. NOT LIVE: off until BANNER_LANGUAGES_LIVE is true
+                (bannerLanguagesSwitch.ts). */}
+            {BANNER_LANGUAGES_LIVE && !iabEnabled && (
+              <PageLanguagesCard
+                value={pageLanguages}
+                onChange={setPageLanguages}
+                publishedLang={selectedLangCode}
+                isPaidPlan={canUsePageLanguages}
+                onUpgrade={() => router.push(`/dashboard/${siteId}/upgrade`)}
+                mainLanguageOptions={LANGUAGE_OPTIONS}
+                onMainLanguageChange={handleLanguageChange}
+                previewLang={previewPageLang}
+                onPreview={setPreviewPageLang}
               />
             )}
 
@@ -1492,6 +1676,21 @@ export default function page({ siteId }: { siteId: string }) {
   </div>
 </div>
 
+{/* Google Consent Mode — mode, status check + console debug toggle. NOT LIVE: off until
+    GCM_CARD_LIVE is true (bannerLanguagesSwitch.ts). */}
+{GCM_CARD_LIVE && (
+<GoogleConsentModeCard
+  siteId={String(site?.id || siteId || "")}
+  debugEnabled={gcmDebug}
+  onToggleDebug={() => setGcmDebug((v) => !v)}
+  gcmSupport={gcmSupport}
+  onToggleGcmSupport={() => setGcmSupport((v) => !v)}
+  tagsBeforeConsent={gcmTagsBeforeConsent}
+  onToggleTagsBeforeConsent={() => setGcmTagsBeforeConsent((v) => !v)}
+  iabEnabled={iabEnabled}
+/>
+)}
+
           </div>
         )}
          {active === "Content" && (
@@ -1522,7 +1721,12 @@ export default function page({ siteId }: { siteId: string }) {
                 and the Preference Banner, so putting it inside either tab would imply it
                 only applies to that half. Label + control styling is copied from the
                 Title/Message fields in CookieNoticeAccordion2 so this reads as one of the
-                same form controls. */}
+                same form controls.
+                2026-12-02: once the Banner languages card is live (BANNER_LANGUAGES_LIVE),
+                the language is picked in General → Banner languages → Main language (same
+                handler) and this dropdown is hidden. It stays under IAB, where that card is
+                hidden, and for as long as the card is switched off. */}
+            {(iabEnabled || !BANNER_LANGUAGES_LIVE) && (
             <div className="space-y-2 mb-6">
               <label
                 htmlFor="banner-language"
@@ -1554,6 +1758,7 @@ export default function page({ siteId }: { siteId: string }) {
                 </div>
               </div>
             </div>
+            )}
 
             {/* Everything below edits GDPR/CCPA copy. An IAB banner's wording is
                 fixed by the framework — our IAB string table plus IAB's own Global
