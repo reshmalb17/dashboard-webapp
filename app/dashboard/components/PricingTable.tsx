@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createCheckoutSession, parseApiResponse } from '@/lib/client-api';
 import { analytics } from '@/lib/analytics';
-import { BLACK_FRIDAY_CODE_PLANS, couponPlanMismatch, friendlyCouponError } from '@/lib/blackFridayCoupons';
+import { BLACK_FRIDAY_CODE_PLANS, couponIntervalMismatch, couponPlanMismatch, friendlyCouponError } from '@/lib/blackFridayCoupons';
 // Black Friday pricing design (remove with the offer).
 import { BillingToggle, PlanPrice, TrialPill, bfStyles } from '@/components/pricing/BlackFridayPricing';
 import { isBlackFridayActive } from '@/lib/blackFridayOffer';
@@ -27,6 +27,8 @@ type AppliedCoupon = {
   percentOff: number | null;
   amountOff: number | null;
   currency: string;
+  /** Billing type a personal code is limited to (null = either). */
+  billing: 'monthly' | 'yearly' | null;
 };
 
 export function PricingTable({
@@ -115,9 +117,16 @@ export function PricingTable({
         percentOff?: number | null;
         amountOff?: number | null;
         currency?: string;
+        billing?: 'monthly' | 'yearly' | null;
       } | null;
       if (!data || !data.valid || !data.promotionCodeId) {
         setCouponError(data?.error || 'Invalid or expired promo code.');
+        return;
+      }
+      // A yearly-only code on the Monthly toggle (or the reverse): say so instead of showing "applied".
+      const wrongBilling = couponIntervalMismatch(data.billing, billingInterval);
+      if (wrongBilling) {
+        setCouponError(wrongBilling);
         return;
       }
       setAppliedCoupon({
@@ -126,6 +135,7 @@ export function PricingTable({
         percentOff: data.percentOff ?? null,
         amountOff: data.amountOff ?? null,
         currency: data.currency || 'usd',
+        billing: data.billing ?? null,
       });
       setCouponError(null);
     } catch {
@@ -155,7 +165,9 @@ export function PricingTable({
     }
     // A manually applied Black Friday code only covers certain plans — say so here
     // instead of letting Stripe reject the session with a generic message.
-    const mismatch = appliedCoupon ? couponPlanMismatch(appliedCoupon.code, planId) : null;
+    const mismatch = appliedCoupon
+      ? couponPlanMismatch(appliedCoupon.code, planId) || couponIntervalMismatch(appliedCoupon.billing, billingInterval)
+      : null;
     if (mismatch) {
       setCheckoutError(mismatch);
       return;
@@ -201,7 +213,10 @@ export function PricingTable({
   const bfActive = isBlackFridayActive();
   const yeActive = !bfActive && isYearEndPricingActive();
   const bfOff = (plan: 'basic' | 'essential' | 'growth') =>
-    bfActive && !appliedCoupon
+    // A code the customer applied (e.g. a personal EOY-… code): show ITS percent off.
+    appliedCoupon?.percentOff && !couponIntervalMismatch(appliedCoupon.billing, billingInterval)
+      ? appliedCoupon.percentOff
+      : bfActive && !appliedCoupon
       ? BLACK_FRIDAY_OFFERS[plan].percentOff
       : yeActive && !appliedCoupon
         ? YEAR_END_PERCENT_OFF[billingInterval === 'year' ? 'yearly' : 'monthly']
@@ -249,7 +264,10 @@ export function PricingTable({
           )}
 
           {checkoutError && (
-            <p className="mb-2 text-xs font-medium text-red-600">{checkoutError}</p>
+            <div role="alert" className="mt-3 mb-3 flex items-start gap-2.5 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-[13px] font-medium leading-snug text-[#b91c1c]">
+              <svg className="mt-[2px] h-4 w-4 shrink-0" viewBox="0 0 15 15" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6.5" stroke="#dc2626" strokeWidth="1.5" /><path d="M7.5 4.5V8" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" /><circle cx="7.5" cy="10.5" r="0.75" fill="#dc2626" /></svg>
+              <span>{checkoutError}</span>
+            </div>
           )}
 
           {/* "Have a coupon code?" link only while an offer runs; otherwise the promo input
@@ -321,10 +339,10 @@ export function PricingTable({
               </div>
 
               {couponError && (
-                <p className="mt-1.5 flex items-start gap-1 text-xs" style={{ color: '#b91c1c' }}>
-                  <span className="leading-[1.4]">⚠</span>
+                <div role="alert" className="mt-3 flex items-start gap-2.5 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-[13px] font-medium leading-snug text-[#b91c1c]">
+                  <svg className="mt-[2px] h-4 w-4 shrink-0" viewBox="0 0 15 15" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6.5" stroke="#dc2626" strokeWidth="1.5" /><path d="M7.5 4.5V8" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" /><circle cx="7.5" cy="10.5" r="0.75" fill="#dc2626" /></svg>
                   <span>{couponError}</span>
-                </p>
+                </div>
               )}
               {bfActive && !appliedCoupon && (
                 <button

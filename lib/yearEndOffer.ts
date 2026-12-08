@@ -4,11 +4,11 @@
  * Presentation only: no coupon is created or applied by these components.
  */
 
-/** Sale goes live 2026-12-10 00:00 (+04:00), same instant as the countdown in the design. */
-export const YEAR_END_SALE_STARTS_AT = Date.parse("2026-12-10T00:00:00+04:00");
+/** Sale goes live 2026-12-10 00:00 PST (US Pacific). */
+export const YEAR_END_SALE_STARTS_AT = Date.parse("2026-12-10T00:00:00-08:00");
 
-/** TODO confirm: the design gives no end date. Bar and popup hide from this instant. */
-export const YEAR_END_SALE_ENDS_AT = Date.UTC(2027, 0, 1, 0, 0, 0);
+/** Sale ends 2027-01-10 23:59:59 PST (US Pacific) — the promotion codes must expire at the same instant. */
+export const YEAR_END_SALE_ENDS_AT = Date.parse("2027-01-10T23:59:59-08:00");
 
 /** Year-End Sale percent off, shown on the pricing table / upgrade page (15% monthly, 25% yearly). */
 export const YEAR_END_PERCENT_OFF = { monthly: 15, yearly: 25 } as const;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDashboardSession } from "../DashboardSessionProvider";
 import { analytics } from "@/lib/analytics";
+import { YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_ENDS_AT } from "@/lib/yearEndOffer";
 
 /**
  * Year-End Sale popup — shown once per login on the dashboard while the sale is live.
@@ -23,10 +24,8 @@ import { analytics } from "@/lib/analytics";
  * NOTE: this component only presents the offer — it does not create or apply any coupon.
  */
 
-/** Sale goes live 2026-12-10 00:00 (+04:00) — same instant as the countdown bar in the design. */
-export const YEAR_END_STARTS_AT = Date.parse("2026-12-10T00:00:00+04:00");
-/** TODO confirm: the design gives no end date. Popup stops showing from this instant. */
-export const YEAR_END_ENDS_AT = Date.UTC(2027, 0, 1, 0, 0, 0);
+export const YEAR_END_STARTS_AT = YEAR_END_SALE_STARTS_AT;
+export const YEAR_END_ENDS_AT = YEAR_END_SALE_ENDS_AT;
 
 /** Optional hero art (public/asset/...). Leave null to use the CSS gradient. */
 const HERO_IMAGE: string | null = "/asset/year-end-popup-hero.png";

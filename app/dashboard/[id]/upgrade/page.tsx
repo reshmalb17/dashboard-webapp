@@ -43,6 +43,7 @@ type AppliedCoupon = {
   percentOff: number | null;
   amountOff: number | null;
   currency: string;
+  billing?: 'monthly' | 'yearly' | null;
   duration: 'once' | 'repeating' | 'forever';
   durationInMonths: number | null;
 };
@@ -58,7 +59,7 @@ const BLACK_FRIDAY_OFFERS: Record<"basic" | "essential" | "growth", { code: stri
   growth: { code: "BF30OFF", percentOff: 30, promotionCodeId: "promo_1Uha0iJwcuG9163MQPthoTxz" },
 };
 
-import { BLACK_FRIDAY_CODE_PLANS, couponPlanMismatch, friendlyCouponError, isCouponScopeError } from "@/lib/blackFridayCoupons";
+import { BLACK_FRIDAY_CODE_PLANS, couponIntervalMismatch, couponPlanMismatch, friendlyCouponError, isCouponScopeError } from "@/lib/blackFridayCoupons";
 
 /** Decode worker security-middleware envelope ({ d: "<base64 JSON>" }). */
 function decodeEnvelope(parsed: unknown): unknown {
@@ -622,11 +623,15 @@ export default function PricingTable() {
         currency?: string;
         duration?: 'once' | 'repeating' | 'forever';
         durationInMonths?: number | null;
+        billing?: 'monthly' | 'yearly' | null;
       };
       let data: CouponResponse | null = null;
       try { data = decodeEnvelope(JSON.parse(text)) as CouponResponse; } catch { data = null; }
       if (!data || !data.valid || !data.promotionCodeId) {
         setPromoError(true);
+      } else if (couponIntervalMismatch(data.billing, billing)) {
+        // A yearly-only personal code on Monthly (or the reverse) — say so instead of "applied".
+        setPromoError(couponIntervalMismatch(data.billing, billing) as string);
       } else if (couponPlanMismatch(data.code || code, selected)) {
         // Known Black Friday code on a plan its coupon does not cover — Stripe would
         // reject it at checkout; explain which code fits instead.
@@ -639,6 +644,7 @@ export default function PricingTable() {
           percentOff: data.percentOff ?? null,
           amountOff: data.amountOff ?? null,
           currency: data.currency || 'usd',
+          billing: data.billing ?? null,
           duration: data.duration || 'once',
           durationInMonths: data.durationInMonths ?? null,
         });
@@ -824,7 +830,9 @@ export default function PricingTable() {
         const percentOff =
           plan === "free"
             ? 0
-            : bfActive && isDefaultOffer
+            : manualCoupon?.percentOff && !couponIntervalMismatch(manualCoupon.billing, billing)
+              ? manualCoupon.percentOff
+              : bfActive && isDefaultOffer
               ? BLACK_FRIDAY_OFFERS[plan].percentOff
               : yeActive && isDefaultOffer
                 ? YEAR_END_PERCENT_OFF[billing === "yearly" ? "yearly" : "monthly"]
@@ -1539,8 +1547,8 @@ function redirectToDashboard() {
             )}
 
             {promoError && isDefaultOffer && (
-              <div className="relative z-10 mt-3 flex items-center gap-1.5 text-sm text-[#ef4444]">
-                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <div role="alert" className="relative z-10 mt-3 flex items-start gap-2.5 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-[13px] font-medium leading-snug text-[#b91c1c]">
+                <svg className="mt-[2px] shrink-0" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="7.5" cy="7.5" r="6.5" stroke="#ef4444" strokeWidth="1.5"/>
                   <path d="M7.5 4.5V8" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round"/>
                   <circle cx="7.5" cy="10.5" r="0.75" fill="#ef4444"/>

@@ -55,3 +55,18 @@ export function friendlyCouponError(message: string, planId: string | null | und
   const plan = planId && planId in PLAN_LABEL ? PLAN_LABEL[planId as PaidPlanId] : 'this';
   return `This coupon does not apply to the ${plan} plan. ${CODE_GUIDE}`;
 }
+
+/**
+ * Personal campaign codes (EOY-…) only work on one billing type. Message when the code's
+ * billing type differs from the toggle; null when it fits or the code works on either.
+ */
+export function couponIntervalMismatch(
+  codeBilling: string | null | undefined,
+  selected: 'monthly' | 'yearly' | 'month' | 'year',
+): string | null {
+  if (codeBilling !== 'monthly' && codeBilling !== 'yearly') return null;
+  const now = selected === 'yearly' || selected === 'year' ? 'yearly' : 'monthly';
+  if (now === codeBilling) return null;
+  const label = codeBilling === 'yearly' ? 'Yearly' : 'Monthly';
+  return `This promo code only works on ${codeBilling} plans. Switch the billing toggle to ${label} to use it.`;
+}
