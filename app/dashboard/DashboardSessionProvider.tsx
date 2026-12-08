@@ -553,3 +553,8 @@ export function useDashboardSession() {
   return ctx;
 }
 
+
+/** Like useDashboardSession but returns null outside the provider (login, signup, checkout…). */
+export function useOptionalDashboardSession() {
+  return useContext(DashboardSessionContext);
+}

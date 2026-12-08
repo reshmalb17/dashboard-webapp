@@ -10,7 +10,7 @@ const DOCS = {
   fix: "https://www.consentbit.com/articles/debug-mode#late-tags:~:text=Fixing%20a%20Google%20tag%20that%20loads%20too%20early,-When%20debug%20mode%20flags",
   gtg: "https://www.consentbit.com/articles/using-consentbit-with-google-tag-gateway",
   // Help article for the Advanced / Basic / Off settings (Google CMP audit iii.5). Publish it at this URL.
-  modes: "https://www.consentbit.com/articles/google-consent-mode-advanced-basic-off",
+  modes: "https://www.consentbit.com/articles/google-consent-mode-advanced-basic-and-off",
 };
 
 function formatWhen(iso: string): string {
@@ -188,8 +188,7 @@ export default function GoogleConsentModeCard({
             {mode !== "advanced" && (
               <p className="text-[#6B7280]">
                 Place your Google tag below the ConsentBit script: a tag above it runs before ConsentBit can block it.
-                &quot;Check now&quot; and debug mode look for a consent default before your Google tags, so they report
-                it as missing in this mode; that is expected. Our Google Tag Manager template always sets Consent Mode
+                &quot;Check now&quot; and debug mode check this mode&apos;s own rules. Our Google Tag Manager template always sets Consent Mode
                 defaults inside GTM, so these settings don&apos;t apply to a template install: to use Basic or Off, add
                 the ConsentBit script to your site directly.
               </p>

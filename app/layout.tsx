@@ -5,6 +5,7 @@ import "./globals.css";
 import { DM_Sans, Funnel_Display, Manrope } from "next/font/google";
 import "react-datepicker/dist/react-datepicker.css";
 import {AppProvider} from "./context/AppProvider"
+import YearEndSiteBar from "@/components/YearEndSiteBar"
 import { PostHogProvider } from "@/components/providers/PostHogProvider"
 // All three of these are variable fonts. Do NOT add a `weight` array: that makes
 // next/font download one static instance file per weight at build time (10 files
@@ -120,7 +121,10 @@ gtag('config', 'G-GMTRK01CHJ');`}
         {/* End Google Analytics */}
 
         <PostHogProvider>
-          <AppProvider>{children}</AppProvider>
+          <AppProvider>
+            <YearEndSiteBar />
+            {children}
+          </AppProvider>
         </PostHogProvider>
 
 

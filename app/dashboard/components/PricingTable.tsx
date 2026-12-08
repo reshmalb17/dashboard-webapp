@@ -6,6 +6,7 @@ import { BLACK_FRIDAY_CODE_PLANS, couponPlanMismatch, friendlyCouponError } from
 // Black Friday pricing design (remove with the offer).
 import { BillingToggle, PlanPrice, TrialPill, bfStyles } from '@/components/pricing/BlackFridayPricing';
 import { isBlackFridayActive } from '@/lib/blackFridayOffer';
+import { YEAR_END_PERCENT_OFF, isYearEndPricingActive } from '@/lib/yearEndOffer';
 
 /**
  * Black Friday offer, applied automatically from the chosen plan at checkout. The code is shown
@@ -198,8 +199,13 @@ export function PricingTable({
   // Black Friday price display: struck list price + discounted price + stamp, only while
   // the offer runs and no manual code replaced it.
   const bfActive = isBlackFridayActive();
+  const yeActive = !bfActive && isYearEndPricingActive();
   const bfOff = (plan: 'basic' | 'essential' | 'growth') =>
-    bfActive && !appliedCoupon ? BLACK_FRIDAY_OFFERS[plan].percentOff : 0;
+    bfActive && !appliedCoupon
+      ? BLACK_FRIDAY_OFFERS[plan].percentOff
+      : yeActive && !appliedCoupon
+        ? YEAR_END_PERCENT_OFF[billingInterval === 'year' ? 'yearly' : 'monthly']
+        : 0;
 
   return (
     <div className="w-full flex flex-col items-center justify-center gap-6">
@@ -213,6 +219,7 @@ export function PricingTable({
           <BillingToggle
             value={billingInterval === 'year' ? 'yearly' : 'monthly'}
             onChange={(next) => setBillingInterval(next === 'yearly' ? 'year' : 'month')}
+            {...(yeActive ? { monthlyLabel: `MONTHLY · ${YEAR_END_PERCENT_OFF.monthly}% OFF`, yearlyLabel: `YEARLY · ${YEAR_END_PERCENT_OFF.yearly}% OFF` } : {})}
           />
           <TrialPill />
         </div>
@@ -354,6 +361,7 @@ export function PricingTable({
               percentOff={bfOff('basic')}
               index={1}
               period={billingInterval}
+              blue={yeActive}
               button={loadingPlan === 'basic' ? 'Redirecting…' : '14 day free trial'}
               primary
               disabled={!organizationId || (!pendingDomain && !siteId) || loadingPlan !== null || freeLoading}
@@ -365,6 +373,7 @@ export function PricingTable({
               percentOff={bfOff('essential')}
               index={2}
               period={billingInterval}
+              blue={yeActive}
               button={loadingPlan === 'essential' ? 'Redirecting…' : '14 day free trial'}
               highlight
               disabled={!organizationId || (!pendingDomain && !siteId) || loadingPlan !== null || freeLoading}
@@ -376,6 +385,7 @@ export function PricingTable({
               percentOff={bfOff('growth')}
               index={3}
               period={billingInterval}
+              blue={yeActive}
               button={loadingPlan === 'growth' ? 'Redirecting…' : '14 day free trial'}
               primary
               disabled={!organizationId || (!pendingDomain && !siteId) || loadingPlan !== null || freeLoading}
@@ -440,6 +450,8 @@ type PlanHeaderProps = {
   index: number;
   /** Replays the price animation when the billing period changes. */
   period: 'month' | 'year';
+  /** Year-End Sale stamp colour. */
+  blue?: boolean;
   button: string;
   primary?: boolean;
   highlight?: boolean;
@@ -447,7 +459,7 @@ type PlanHeaderProps = {
   disabled?: boolean;
 };
 
-function PlanHeader({ title, price, percentOff = 0, index, period, button, primary = false, highlight = false, onClick, disabled = false }: PlanHeaderProps) {
+function PlanHeader({ title, price, percentOff = 0, index, period, blue = false, button, primary = false, highlight = false, onClick, disabled = false }: PlanHeaderProps) {
   return (
     <div
       className={`py-7.5 px-6 flex flex-col ${
@@ -461,7 +473,7 @@ function PlanHeader({ title, price, percentOff = 0, index, period, button, prima
       <h3 className={bfStyles.pn}>{title}</h3>
 
       {/* Black Friday: list price struck through, discounted price counts in, "% OFF" stamp. */}
-      <PlanPrice base={price} percentOff={percentOff} index={index} animKey={period} />
+      <PlanPrice base={price} percentOff={percentOff} index={index} animKey={period} blue={blue} />
 
       <button
         onClick={onClick}

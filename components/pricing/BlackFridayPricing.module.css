@@ -255,3 +255,10 @@
   .run .old::after { animation: none; width: calc(100% + 6px); }
   .run .stamp { animation: none; opacity: 1; transform: rotate(-12deg); }
 }
+
+/* ── Year-End Sale: blue stamp (design "PricingEOY") ───────────────────── */
+.stampBlue {
+  background: linear-gradient(135deg, #0656c7, #2a8fff);
+  box-shadow: 0 8px 20px rgba(7, 119, 230, 0.35);
+}
+.stampBlue span { color: #fff; }

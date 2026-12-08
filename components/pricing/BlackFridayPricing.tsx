@@ -66,10 +66,12 @@ export function BillingToggle({
   value,
   onChange,
   yearlyLabel = "YEARLY",
+  monthlyLabel = "MONTHLY",
 }: {
   value: BillingPeriod;
   onChange: (next: BillingPeriod) => void;
   yearlyLabel?: string;
+  monthlyLabel?: string;
 }) {
   return (
     <div className={styles.tog}>
@@ -80,7 +82,7 @@ export function BillingToggle({
         aria-pressed={value === "monthly"}
         onClick={() => onChange("monthly")}
       >
-        MONTHLY
+        {monthlyLabel}
       </button>
       <button
         type="button"
@@ -109,11 +111,14 @@ export function PlanPrice({
   percentOff,
   index,
   animKey,
+  blue = false,
 }: {
   base: number;
   percentOff: number;
   index: number;
   animKey: string;
+  /** Year-End Sale look: blue stamp instead of the dark Black Friday one. */
+  blue?: boolean;
 }) {
   const target = percentOff > 0 ? discountedPrice(base, percentOff) : base;
   const [shown, setShown] = useState(target);
@@ -164,7 +169,7 @@ export function PlanPrice({
           {percentOff > 0 ? fmtPrice(base) : " "}
         </div>
         {percentOff > 0 && (
-          <div className={styles.stamp} aria-label={`${percentOff} percent off`}>
+          <div className={`${styles.stamp} ${blue ? styles.stampBlue : ""}`} aria-label={`${percentOff} percent off`}>
             {percentOff}%<span>OFF</span>
           </div>
         )}

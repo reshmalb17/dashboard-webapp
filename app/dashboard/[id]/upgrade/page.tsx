@@ -18,6 +18,7 @@ import { safeInvoiceUrl } from "@/lib/safe-redirect";
 // Black Friday pricing design (remove with the offer).
 import { BillingToggle, PlanPrice, TrialPill, bfStyles } from "@/components/pricing/BlackFridayPricing";
 import { isBlackFridayActive } from "@/lib/blackFridayOffer";
+import { YEAR_END_PERCENT_OFF, isYearEndPricingActive } from "@/lib/yearEndOffer";
 /* NEW WORKFLOW (prorated in-place tier change) — Stripe Elements card entry, kept for later.
 import { loadStripe } from "@stripe/stripe-js";
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from "@stripe/react-stripe-js";
@@ -819,10 +820,18 @@ export default function PricingTable() {
 
       {plan && (() => {
         // Black Friday: list price struck through, discounted price counts in, "% OFF" stamp.
-        const percentOff = bfActive && isDefaultOffer && plan !== "free" ? BLACK_FRIDAY_OFFERS[plan].percentOff : 0;
+        const yeActive = !bfActive && isYearEndPricingActive();
+        const percentOff =
+          plan === "free"
+            ? 0
+            : bfActive && isDefaultOffer
+              ? BLACK_FRIDAY_OFFERS[plan].percentOff
+              : yeActive && isDefaultOffer
+                ? YEAR_END_PERCENT_OFF[billing === "yearly" ? "yearly" : "monthly"]
+                : 0;
         return (
           <>
-            <PlanPrice base={getPrice(plan)} percentOff={percentOff} index={BF_PLAN_INDEX[plan]} animKey={billing} />
+            <PlanPrice base={getPrice(plan)} percentOff={percentOff} index={BF_PLAN_INDEX[plan]} animKey={billing} blue={yeActive} />
             {/* The yearly total is the undiscounted list total, so it only shows when no
                 discount is displayed (it would contradict the struck price otherwise). */}
             {billing === "yearly" && percentOff === 0 && (
@@ -1309,7 +1318,13 @@ function redirectToDashboard() {
           </div> */}
         </div>
         <div className="mx-6 mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-[#E8F3FF] py-[14px] pr-[22px] pl-[30px]">
-          <BillingToggle value={billing} onChange={setBilling} />
+          <BillingToggle
+            value={billing}
+            onChange={setBilling}
+            {...(!bfActive && isYearEndPricingActive()
+              ? { monthlyLabel: `MONTHLY · ${YEAR_END_PERCENT_OFF.monthly}% OFF`, yearlyLabel: `YEARLY · ${YEAR_END_PERCENT_OFF.yearly}% OFF` }
+              : {})}
+          />
           <TrialPill />
         </div>
 
