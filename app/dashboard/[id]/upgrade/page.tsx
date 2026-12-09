@@ -658,7 +658,9 @@ export default function PricingTable() {
       let data: CouponResponse | null = null;
       try { data = decodeEnvelope(JSON.parse(text)) as CouponResponse; } catch { data = null; }
       if (!data || !data.valid || !data.promotionCodeId) {
-        setPromoError(true);
+        // Show the worker's reason ("not available for your account", "for monthly plans only", ...)
+        // instead of a generic message; fall back to the generic text only when none came back.
+        setPromoError(data?.error || true);
       } else if (couponIntervalMismatch(data.billing, billing)) {
         // A yearly-only personal code on Monthly (or the reverse) — say so instead of "applied".
         setPromoError(couponIntervalMismatch(data.billing, billing) as string);
@@ -1368,7 +1370,9 @@ function redirectToDashboard() {
 
         {/* PLANS GRID */}
         <div className="overflow-x-auto pb-2">
-        <div className="grid grid-cols-[160px_repeat(4,minmax(0,1fr))] mt-5 px-6 min-w-[1244px]">
+        {/* overflow-x-clip: the price animation (stamp scales up, shine sweeps across) briefly pokes past the
+            grid edge, which made the scroll area above flash a horizontal scrollbar on every toggle. */}
+        <div className="grid grid-cols-[160px_repeat(4,minmax(0,1fr))] mt-5 px-6 min-w-[1244px] overflow-x-clip">
 
           <div></div>
 
