@@ -294,6 +294,17 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlan]);
 
+  // The billing toggle changed: an old "only works on yearly/monthly plans" error no longer applies.
+  // Clear it, and re-check the code that was typed so it applies once the interval fits.
+  const firstPeriodRun = useRef(true);
+  useEffect(() => {
+    if (firstPeriodRun.current) { firstPeriodRun.current = false; return; }
+    if (!couponError) return;
+    setCouponError(null);
+    if (couponInput.trim() && !appliedCoupon) void applyCoupon();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billingPeriod]);
+
   /** Clear the manual code and fall back to the automatic Black Friday offer. */
   function clearCoupon() {
     setAppliedCoupon(null);

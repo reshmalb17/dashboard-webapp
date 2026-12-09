@@ -656,6 +656,17 @@ export default function PricingTable() {
     setPromoLoading(false);
   };
 
+  // The billing toggle changed: an old "only works on yearly/monthly plans" error no longer applies.
+  // Clear it, and re-check the code that was typed so it applies once the interval fits.
+  const firstBillingRun = useRef(true);
+  useEffect(() => {
+    if (firstBillingRun.current) { firstBillingRun.current = false; return; }
+    if (!promoError) return;
+    setPromoError(false);
+    if (promoInput.trim() && !manualCoupon) void applyPromo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billing]);
+
   /** Clear the manual code and fall back to the automatic Black Friday offer. */
   const clearPromo = () => {
     setManualCoupon(null);
@@ -1547,7 +1558,7 @@ function redirectToDashboard() {
             )}
 
             {promoError && isDefaultOffer && (
-              <div role="alert" className="relative z-10 mt-3 flex items-start gap-2.5 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-[13px] font-medium leading-snug text-[#b91c1c]">
+              <div role="alert" className="relative z-10 mt-2 flex items-start gap-2 text-[13px] font-medium leading-snug text-[#b91c1c]">
                 <svg className="mt-[2px] shrink-0" width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <circle cx="7.5" cy="7.5" r="6.5" stroke="#ef4444" strokeWidth="1.5"/>
                   <path d="M7.5 4.5V8" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round"/>

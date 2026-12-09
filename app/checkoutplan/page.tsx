@@ -517,6 +517,14 @@ function CheckoutForm({
   const [couponInput, setCouponInput] = useState('');
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
+  // Switching monthly/yearly invalidates a message about the previous billing type (e.g. "only works on yearly plans").
+  useEffect(() => { setCouponError(''); setError(''); }, [interval]);
+  // A coupon error fades on its own after 5s so a stale message never lingers.
+  useEffect(() => {
+    if (!couponError) return;
+    const t = setTimeout(() => setCouponError(''), 5000);
+    return () => clearTimeout(t);
+  }, [couponError]);
   // Manual coupon box is hidden until the customer asks for it; the offer applies by default.
   const [showCouponInput, setShowCouponInput] = useState(false);
 
@@ -1265,6 +1273,11 @@ function CheckoutPageInner() {
     durationInMonths: 3,
   };
   const [manualCoupon, setManualCoupon] = useState<AppliedCoupon | null>(null);
+  // Personal Year-End (EOY-) codes are bound to one billing interval: drop an applied one when the
+  // customer switches monthly/yearly so a code for the other interval is never left applied.
+  useEffect(() => {
+    setManualCoupon((c) => (c && /^EOY-/i.test(c.code) ? null : c));
+  }, [interval]);
   // Email the Year-End offer is looked up for: the token email, or the one edited in the form.
   const [offerEmailEdit, setOfferEmailEdit] = useState<string | null>(null);
   // A manual Black Friday code only covers certain plans. If the customer switches to a

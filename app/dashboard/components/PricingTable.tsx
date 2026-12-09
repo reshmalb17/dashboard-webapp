@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createCheckoutSession, parseApiResponse } from '@/lib/client-api';
 import { analytics } from '@/lib/analytics';
 import { BLACK_FRIDAY_CODE_PLANS, couponIntervalMismatch, couponPlanMismatch, friendlyCouponError } from '@/lib/blackFridayCoupons';
@@ -144,6 +144,17 @@ export function PricingTable({
       setCouponLoading(false);
     }
   }
+
+  // The billing toggle changed: an old "only works on yearly/monthly plans" error no longer applies.
+  // Clear it, and re-check the code that was typed so it applies once the interval fits.
+  const firstIntervalRun = useRef(true);
+  useEffect(() => {
+    if (firstIntervalRun.current) { firstIntervalRun.current = false; return; }
+    if (!couponError) return;
+    setCouponError(null);
+    if (couponInput.trim() && !appliedCoupon) void applyCoupon();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billingInterval]);
 
   /** Clear the manual code and fall back to the automatic Black Friday offer. */
   function clearCoupon() {
@@ -339,7 +350,7 @@ export function PricingTable({
               </div>
 
               {couponError && (
-                <div role="alert" className="mt-3 flex items-start gap-2.5 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-[13px] font-medium leading-snug text-[#b91c1c]">
+                <div role="alert" className="mt-2 flex items-start gap-2 text-[13px] font-medium leading-snug text-[#b91c1c]">
                   <svg className="mt-[2px] h-4 w-4 shrink-0" viewBox="0 0 15 15" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6.5" stroke="#dc2626" strokeWidth="1.5" /><path d="M7.5 4.5V8" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" /><circle cx="7.5" cy="10.5" r="0.75" fill="#dc2626" /></svg>
                   <span>{couponError}</span>
                 </div>

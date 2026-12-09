@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { isBlackFridayActive } from "@/lib/blackFridayOffer";
 import { isYearEndPricingActive } from "@/lib/yearEndOffer";
 
+/**
+ * Master switch for auto-applying the personal Year-End code at checkout. OFF: customers
+ * must type their code in the coupon box. Set true to restore automatic application.
+ */
+export const YEAR_END_AUTO_APPLY = false;
+
 /** Same shape as the checkout pages' AppliedCoupon. */
 export interface YearEndCoupon {
   promotionCodeId: string;
@@ -39,7 +45,7 @@ export function useYearEndOffer(opts: {
   parse: (res: Response) => Promise<Record<string, unknown>>;
 }): YearEndCoupon | null {
   const { email, interval, planId, parse } = opts;
-  const enabled = isYearEndPricingActive() && !isBlackFridayActive();
+  const enabled = YEAR_END_AUTO_APPLY && isYearEndPricingActive() && !isBlackFridayActive();
   const key = `${email}|${interval}`;
   const [result, setResult] = useState<{ key: string; coupon: YearEndCoupon } | null>(null);
 

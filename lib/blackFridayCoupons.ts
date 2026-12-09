@@ -67,6 +67,5 @@ export function couponIntervalMismatch(
   if (codeBilling !== 'monthly' && codeBilling !== 'yearly') return null;
   const now = selected === 'yearly' || selected === 'year' ? 'yearly' : 'monthly';
   if (now === codeBilling) return null;
-  const label = codeBilling === 'yearly' ? 'Yearly' : 'Monthly';
-  return `This promo code only works on ${codeBilling} plans. Switch the billing toggle to ${label} to use it.`;
+  return `This code is for ${codeBilling} plans only.`;
 }
