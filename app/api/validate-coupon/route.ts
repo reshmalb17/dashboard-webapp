@@ -33,6 +33,9 @@ export async function GET(request: NextRequest) {
 
   return proxyWorkerResponse(`/api/validate-coupon?${qs.toString()}`, {
     method: 'GET',
-    cookies: cookie,
+    // The worker prefers the logged-in session over the ?email= hint. The Webflow/Framer checkout pages send
+    // the email on the form (editable); a leftover dashboard session in the same browser must not override it,
+    // or the code is judged against the wrong person. Callers that send no email (dashboard) keep the session.
+    cookies: email ? '' : cookie,
   });
 }
