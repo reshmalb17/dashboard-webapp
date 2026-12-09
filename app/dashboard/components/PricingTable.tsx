@@ -106,7 +106,7 @@ export function PricingTable({
     setCouponLoading(true);
     try {
       const res = await fetch(
-        `/api/validate-coupon?code=${encodeURIComponent(code)}`,
+        `/api/validate-coupon?code=${encodeURIComponent(code)}&interval=${billingInterval === 'year' ? 'yearly' : 'monthly'}`,
         { credentials: 'include' },
       );
       const data = (await parseApiResponse(res)) as {

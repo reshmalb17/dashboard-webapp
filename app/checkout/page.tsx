@@ -2,6 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { isBlackFridayActive } from "@/lib/blackFridayOffer";
+import { autoOfferLabel, useYearEndOffer } from "@/lib/useYearEndOffer";
+import YearEndOfferCard from "@/components/YearEndOfferCard";
 import { useSearchParams, useRouter } from "next/navigation";
 import { loadStripe } from "@stripe/stripe-js";
 import {
@@ -416,12 +418,20 @@ function OrderSummary({
   return (
     <div className="sticky top-6 space-y-4">
       <div className="rounded-xl border border-gray-200 bg-white p-5">
-        {appliedCoupon && (
+        {appliedCoupon && !/^EOY-/i.test(appliedCoupon.code) ? (
           <OfferCard
             planId={planId}
             interval={interval}
             appliedCoupon={appliedCoupon}
             isDefaultOffer={isDefaultOffer}
+          />
+        ) : (
+          <YearEndOfferCard
+            interval={interval}
+            percentOff={appliedCoupon?.percentOff}
+            planName={plan.name}
+            base={interval === "yearly" ? plan.yearlyTotal : plan.monthly}
+            unit={interval === "yearly" ? "/year" : "/month"}
           />
         )}
         <span className="inline-block rounded-full bg-[#262E84]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-[#262E84]">
@@ -579,6 +589,8 @@ interface CheckoutFormProps {
   isDefaultOffer: boolean;
   /** A code the customer validated manually; null reverts to the automatic offer. */
   onCouponChange: (c: AppliedCoupon | null) => void;
+  /** Account email edited in the form — the Year-End offer is looked up for it. */
+  onEmailChange?: (email: string) => void;
 }
 
 function CheckoutForm({
@@ -594,6 +606,7 @@ function CheckoutForm({
   appliedCoupon,
   isDefaultOffer,
   onCouponChange,
+  onEmailChange,
 }: CheckoutFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -643,7 +656,7 @@ function CheckoutForm({
     setCouponLoading(true);
     try {
       const res = await fetch(
-        `/api/validate-coupon?code=${encodeURIComponent(code)}`,
+        `/api/validate-coupon?code=${encodeURIComponent(code)}&interval=${interval}`,
         { credentials: "include" },
       );
       const data = (await parseApiResponse(res)) as {
@@ -705,6 +718,7 @@ function CheckoutForm({
 
   function handleEmailChange(v: string) {
     setEmail(v);
+    onEmailChange?.(v.trim().toLowerCase());
     clearErr("email");
     if (!separateBilling) setBillingEmail(v);
   }
@@ -1310,14 +1324,14 @@ function CheckoutForm({
             <div className="min-w-0">
               <p className="text-sm font-semibold text-green-800 truncate">
                 {isDefaultOffer
-                  ? `Black Friday ${appliedCoupon.percentOff}% offer applied`
+                  ? `${autoOfferLabel()} ${appliedCoupon.percentOff}% offer applied`
                   : `${appliedCoupon.code} applied`}
               </p>
               <p className="text-xs text-green-700">
                 {isDefaultOffer ? (
                   <>
                     Coupon code <span className="font-mono font-semibold">{appliedCoupon.code}</span>
-                    {" — "}{appliedCoupon.percentOff}% off for your first 3 months.
+                    {" — "}{isBlackFridayActive() ? `${appliedCoupon.percentOff}% off for your first 3 months.` : couponSummary(appliedCoupon)}
                   </>
                 ) : (
                   couponSummary(appliedCoupon)
@@ -1469,7 +1483,8 @@ function CheckoutPageInner() {
     durationInMonths: 3,
   };
   const [manualCoupon, setManualCoupon] = useState<AppliedCoupon | null>(null);
-  const appliedCoupon: AppliedCoupon | null = manualCoupon ?? defaultCoupon;
+  // Email the Year-End offer is looked up for: the token email, or the one edited in the form.
+  const [offerEmailEdit, setOfferEmailEdit] = useState<string | null>(null);
   // A manual Black Friday code only covers certain plans. If the customer switches to a
   // plan it does not cover, drop it so the automatic offer for the new plan applies
   // instead of Stripe rejecting the payment.
@@ -1498,6 +1513,15 @@ function CheckoutPageInner() {
     .trim()
     .toLowerCase();
   const domain = cleanDomain(decoded.domain ?? params.get("domain") ?? "");
+  // Year-End Sale: the customer's personal code, bound to their email, applied automatically.
+  // A typed code overrides it; Black Friday (when running) takes precedence.
+  const autoCoupon = useYearEndOffer({
+    email: offerEmailEdit ?? email,
+    interval,
+    planId,
+    parse: parseApiResponse,
+  });
+  const appliedCoupon: AppliedCoupon | null = manualCoupon ?? defaultCoupon ?? autoCoupon;
   const platform = decoded.platform ?? params.get("platform") ?? "";
   const wfSiteId =
     decoded.platformId ??
@@ -1536,6 +1560,7 @@ function CheckoutPageInner() {
                   appliedCoupon={appliedCoupon}
                   isDefaultOffer={!manualCoupon}
                   onCouponChange={setManualCoupon}
+                  onEmailChange={setOfferEmailEdit}
                 />
               </Elements>
             ) : (

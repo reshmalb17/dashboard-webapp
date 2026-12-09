@@ -245,7 +245,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
     setCouponLoading(true);
     try {
       const res = await fetch(
-        `/api/validate-coupon?code=${encodeURIComponent(code)}`,
+        `/api/validate-coupon?code=${encodeURIComponent(code)}&interval=${billingPeriod}`,
         { credentials: "include" },
       );
       const text = await res.text();

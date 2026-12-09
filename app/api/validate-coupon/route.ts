@@ -24,8 +24,12 @@ export async function GET(request: NextRequest) {
   // The worker prefers the session and re-checks at payment time.
   const email = (searchParams.get('email') || '').trim();
 
+  const interval = (searchParams.get('interval') || '').trim().toLowerCase();
+
   const qs = new URLSearchParams({ code });
   if (email) qs.set('email', email);
+  // Billing interval being viewed — lets the worker reject a monthly-only code on yearly (and vice-versa).
+  if (interval === 'monthly' || interval === 'yearly') qs.set('interval', interval);
 
   return proxyWorkerResponse(`/api/validate-coupon?${qs.toString()}`, {
     method: 'GET',
