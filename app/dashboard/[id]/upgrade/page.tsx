@@ -557,6 +557,36 @@ export default function PricingTable() {
   }, [selected, billing, currentTier, activeOrganizationId, siteId, appliedPromo?.promotionCodeId]);
   */
 
+  // (Must stay ABOVE the `if (!mounted)` early return below — hooks cannot be called after it.)
+  // The billing toggle changed: an old "only works on yearly/monthly plans" error no longer applies.
+  // Clear it, and re-check the code that was typed so it applies once the interval fits.
+  const firstBillingRun = useRef(true);
+  useEffect(() => {
+    if (firstBillingRun.current) { firstBillingRun.current = false; return; }
+    // Personal Year-End codes are tied to one billing type: drop an applied one when the toggle changes.
+    if (manualCoupon && /^EOY-/i.test(String(manualCoupon.code || ""))) {
+      setManualCoupon(null);
+      setPromoInput("");
+      setPromoError(false);
+      return;
+    }
+    if (!promoError) return;
+    setPromoError(false);
+    if (promoInput.trim() && !manualCoupon) void applyPromo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [billing]);
+
+  // Safety net: a personal EOY code that does not fit the current toggle is dropped (15% = monthly, 25% = yearly).
+  useEffect(() => {
+    if (!manualCoupon || !/^EOY-/i.test(String(manualCoupon.code || ""))) return;
+    const have = manualCoupon.billing || (manualCoupon.percentOff === 15 ? "monthly" : manualCoupon.percentOff === 25 ? "yearly" : null);
+    if (have && have !== billing) {
+      setManualCoupon(null);
+      setPromoInput("");
+      setPromoError(false);
+    }
+  }, [billing, manualCoupon]);
+
   if (!mounted) return <div className="fixed inset-0 z-[9999] bg-white" />;
 
 
@@ -655,17 +685,6 @@ export default function PricingTable() {
     }
     setPromoLoading(false);
   };
-
-  // The billing toggle changed: an old "only works on yearly/monthly plans" error no longer applies.
-  // Clear it, and re-check the code that was typed so it applies once the interval fits.
-  const firstBillingRun = useRef(true);
-  useEffect(() => {
-    if (firstBillingRun.current) { firstBillingRun.current = false; return; }
-    if (!promoError) return;
-    setPromoError(false);
-    if (promoInput.trim() && !manualCoupon) void applyPromo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [billing]);
 
   /** Clear the manual code and fall back to the automatic Black Friday offer. */
   const clearPromo = () => {

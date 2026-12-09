@@ -294,11 +294,31 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPlan]);
 
+  // Safety net: a personal EOY code that does not fit the current toggle is dropped (15% = monthly, 25% = yearly).
+  useEffect(() => {
+    if (!appliedCoupon || !/^EOY-/i.test(appliedCoupon.code)) return;
+    const have = appliedCoupon.percentOff === 15 ? "monthly" : appliedCoupon.percentOff === 25 ? "yearly" : null;
+    if (have && have !== billingPeriod) {
+      setAppliedCoupon(null);
+      setCouponInput("");
+      setShowCouponInput(false);
+      setCouponError(null);
+    }
+  }, [billingPeriod, appliedCoupon]);
+
   // The billing toggle changed: an old "only works on yearly/monthly plans" error no longer applies.
   // Clear it, and re-check the code that was typed so it applies once the interval fits.
   const firstPeriodRun = useRef(true);
   useEffect(() => {
     if (firstPeriodRun.current) { firstPeriodRun.current = false; return; }
+    // Personal Year-End codes are tied to one billing type: drop an applied one when the toggle changes.
+    if (appliedCoupon && /^EOY-/i.test(appliedCoupon.code)) {
+      setAppliedCoupon(null);
+      setCouponInput("");
+      setShowCouponInput(false);
+      setCouponError(null);
+      return;
+    }
     if (!couponError) return;
     setCouponError(null);
     if (couponInput.trim() && !appliedCoupon) void applyCoupon();

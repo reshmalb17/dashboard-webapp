@@ -124,7 +124,9 @@ export function PricingTable({
         return;
       }
       // A yearly-only code on the Monthly toggle (or the reverse): say so instead of showing "applied".
-      const wrongBilling = couponIntervalMismatch(data.billing, billingInterval);
+      // Older workers return billing:null for personal EOY codes: infer it (15% = monthly, 25% = yearly).
+      const codeBilling = data.billing ?? (/^EOY-/i.test(data.code || code) ? (data.percentOff === 15 ? 'monthly' : data.percentOff === 25 ? 'yearly' : null) : null);
+      const wrongBilling = couponIntervalMismatch(codeBilling, billingInterval);
       if (wrongBilling) {
         setCouponError(wrongBilling);
         return;
@@ -135,7 +137,7 @@ export function PricingTable({
         percentOff: data.percentOff ?? null,
         amountOff: data.amountOff ?? null,
         currency: data.currency || 'usd',
-        billing: data.billing ?? null,
+        billing: codeBilling,
       });
       setCouponError(null);
     } catch {
@@ -150,11 +152,36 @@ export function PricingTable({
   const firstIntervalRun = useRef(true);
   useEffect(() => {
     if (firstIntervalRun.current) { firstIntervalRun.current = false; return; }
+    // An applied personal code is tied to one billing type: drop it when the toggle moves to the other one.
+    const want = billingInterval === 'year' ? 'yearly' : 'monthly';
+    if (appliedCoupon && ((appliedCoupon.billing && appliedCoupon.billing !== want) || (!appliedCoupon.billing && /^EOY-/i.test(appliedCoupon.code)))) {
+      setAppliedCoupon(null);
+      setCouponInput('');
+      setShowCouponInput(false);
+      setCouponError(null);
+      setCheckoutError(null);
+      return;
+    }
     if (!couponError) return;
     setCouponError(null);
     if (couponInput.trim() && !appliedCoupon) void applyCoupon();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [billingInterval]);
+
+  // Safety net: whenever an applied personal EOY code does not fit the current toggle, drop it. Runs on
+  // the coupon too (not only on toggle changes) so it cannot be missed. 15% = monthly, 25% = yearly.
+  useEffect(() => {
+    if (!appliedCoupon || !/^EOY-/i.test(appliedCoupon.code)) return;
+    const want = billingInterval === 'year' ? 'yearly' : 'monthly';
+    const have = appliedCoupon.billing || (appliedCoupon.percentOff === 15 ? 'monthly' : appliedCoupon.percentOff === 25 ? 'yearly' : null);
+    if (have && have !== want) {
+      setAppliedCoupon(null);
+      setCouponInput('');
+      setShowCouponInput(false);
+      setCouponError(null);
+      setCheckoutError(null);
+    }
+  }, [billingInterval, appliedCoupon]);
 
   /** Clear the manual code and fall back to the automatic Black Friday offer. */
   function clearCoupon() {

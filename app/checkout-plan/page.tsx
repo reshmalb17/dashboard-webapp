@@ -629,7 +629,7 @@ function CheckoutForm({
           // Email hint: this page has no session cookie (guest checkout), and per-customer
           // promo codes need to know who is asking. Advisory only — the worker re-checks
           // against the account that actually pays.
-          + (email ? `&email=${encodeURIComponent(email)}` : ''),
+          + ((initEmail || email) ? `&email=${encodeURIComponent((initEmail || email).trim().toLowerCase())}` : ''),
         { credentials: 'include' },
       );
       const data = (await parseApiResponse(res)) as {
@@ -1164,12 +1164,12 @@ function CheckoutForm({
               </button>
             </div>
             {couponError && (
-              <div className="flex items-center gap-1.5 text-xs text-red-500">
-                <svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <div role="alert" className="flex flex-row items-center gap-1.5 text-xs leading-4 text-red-500">
+                <svg className="block h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                   <circle cx="12" cy="12" r="9" />
                   <path strokeLinecap="round" d="M12 8v4m0 4h.01" />
                 </svg>
-                {couponError}
+                <span className="block leading-4">{couponError}</span>
               </div>
             )}
             {isBlackFridayActive() && (
@@ -1333,6 +1333,11 @@ function CheckoutPageInner() {
   }, [interval]);
   // Email the Year-End offer is looked up for: the token email, or the one edited in the form.
   const [offerEmailEdit, setOfferEmailEdit] = useState<string | null>(null);
+  // A personal EOY code belongs to one email: if the email on the form is edited, drop an applied one.
+  useEffect(() => {
+    if (offerEmailEdit === null) return;
+    setManualCoupon((c) => (c && /^EOY-/i.test(c.code) ? null : c));
+  }, [offerEmailEdit]);
 
   const urlT = params.get('t') ?? '';
   // null = still resolving; object = resolved checkout context.

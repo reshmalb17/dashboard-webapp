@@ -1501,6 +1501,11 @@ function CheckoutPageInner() {
   }, [interval]);
   // Email the Year-End offer is looked up for: the token email, or the one edited in the form.
   const [offerEmailEdit, setOfferEmailEdit] = useState<string | null>(null);
+  // A personal EOY code belongs to one email: if the email on the form is edited, drop an applied one.
+  useEffect(() => {
+    if (offerEmailEdit === null) return;
+    setManualCoupon((c) => (c && /^EOY-/i.test(c.code) ? null : c));
+  }, [offerEmailEdit]);
   // A manual Black Friday code only covers certain plans. If the customer switches to a
   // plan it does not cover, drop it so the automatic offer for the new plan applies
   // instead of Stripe rejecting the payment.
