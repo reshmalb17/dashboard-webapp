@@ -15,8 +15,14 @@ import { YEAR_END_SALE_ENDS_AT, YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_URL } fro
  * page (or /dashboard outside the dashboard: login, signup, checkout…). It has no close button
  * and shows everywhere in the web app until the sale ends.
  * Frozen-burst look (TopBarDashboardFrost): the bar starts frozen under an ice sheet that cracks and
- * shatters every 10s to reveal the message, then refreezes. Presentation only — no coupon is applied here.
+ * shatters to reveal the message. This plays once per full page load; after that the blue bar and its
+ * text stay put (no refreeze, no replay on client-side navigation). Presentation only — no coupon is applied here.
  */
+
+/** The whole reveal (shards, puffs, last word) is over well within this. */
+const FROST_INTRO_MS = 5000;
+/** Module-level, so it survives remounts during client-side navigation and resets on a reload. */
+let frostIntroPlayed = false;
 
 const FLAKES = Array.from({ length: 16 }, (_, i) => {
   const r = (n: number) => {
@@ -34,7 +40,7 @@ const FLAKES = Array.from({ length: 16 }, (_, i) => {
   };
 });
 
-/** Word-by-word reveal (design's .twl): each word fades/unblurs in on a 7s loop. */
+/** Word-by-word reveal (design's .twl): each word fades/unblurs in once. */
 function Words({ text, start = 0 }: { text: string; start?: number }) {
   return (
     <>
@@ -100,6 +106,7 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
   const effectivePlanId = session?.effectivePlanId ?? null;
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(0);
+  const [still, setStill] = useState(() => frostIntroPlayed);
 
   useEffect(() => {
     setNow(Date.now());
@@ -107,6 +114,13 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!ready || plain || still) return;
+    frostIntroPlayed = true;
+    const id = setTimeout(() => setStill(true), FROST_INTRO_MS);
+    return () => clearTimeout(id);
+  }, [ready, plain, still]);
 
   if (!ready || now >= YEAR_END_SALE_ENDS_AT) return null;
 
@@ -147,23 +161,23 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
         .cbyb-drift{position:absolute;bottom:-6px;pointer-events:none;filter:drop-shadow(0 -1px 3px rgba(255,255,255,.25)) drop-shadow(0 3px 6px rgba(2,20,60,.25))}
         .cbyb-rflk{position:absolute;top:0;width:var(--s);height:var(--s);background:center/contain no-repeat;opacity:var(--o);filter:blur(var(--b)) drop-shadow(0 0 2px rgba(255,255,255,.35));animation:cbyb-rflk var(--t) linear var(--dl) infinite;will-change:transform}
         @keyframes cbyb-rflk{0%{transform:translate3d(0,calc(var(--s) * -1.2),0) rotate(0deg)}50%{transform:translate3d(var(--w),calc((48px + var(--s)) * .5),0) rotate(calc(var(--rot) * .5))}100%{transform:translate3d(0,calc(48px + var(--s)),0) rotate(var(--rot))}}
-        .cbyb-twl{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(8px);animation:cbyb-twl 10s cubic-bezier(.22,.61,.36,1) calc(var(--i) * 70ms) infinite}
-        @keyframes cbyb-twl{0%,26%{opacity:0;filter:blur(6px);transform:translateY(8px)}32%,84%{opacity:1;filter:blur(0);transform:none}88%,100%{opacity:0;filter:blur(4px);transform:translateY(-4px)}}
-        .cbyb-ice{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible;animation:cbyb-shake 10s linear infinite}
-        .cbyb-shard{position:absolute;inset:0;display:block;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),url(/asset/yearend/ice.jpg) 0 0/100% 100% no-repeat;box-shadow:inset 0 0 0 1px rgba(220,240,255,.55);animation:cbyb-shard 10s cubic-bezier(.2,.7,.3,1) var(--d) infinite}
-        @keyframes cbyb-shard{0%,22%{opacity:1;transform:none;filter:none}34%{opacity:0;transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(.6);filter:blur(1px)}88%{opacity:0;transform:none;filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
-        .cbyb-sheen{position:absolute;inset:0;z-index:2;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.65) 45%,transparent 60%);background-size:300% 100%;mix-blend-mode:screen;animation:cbyb-sheen 10s linear infinite}
+        .cbyb-twl{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(8px);animation:cbyb-twl 10s cubic-bezier(.22,.61,.36,1) calc(var(--i) * 70ms) both}
+        @keyframes cbyb-twl{0%,26%{opacity:0;filter:blur(6px);transform:translateY(8px)}32%,100%{opacity:1;filter:blur(0);transform:none}}
+        .cbyb-ice{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible;animation:cbyb-shake 10s linear both}
+        .cbyb-shard{position:absolute;inset:0;display:block;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),url(/asset/yearend/ice.jpg) 0 0/100% 100% no-repeat;box-shadow:inset 0 0 0 1px rgba(220,240,255,.55);animation:cbyb-shard 10s cubic-bezier(.2,.7,.3,1) var(--d) both}
+        @keyframes cbyb-shard{0%,22%{opacity:1;transform:none;filter:none}34%,100%{opacity:0;transform:translate(var(--tx),var(--ty)) rotate(var(--rot)) scale(.6);filter:blur(1px)}}
+        .cbyb-sheen{position:absolute;inset:0;z-index:2;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.65) 45%,transparent 60%);background-size:300% 100%;mix-blend-mode:screen;animation:cbyb-sheen 10s linear both}
         @keyframes cbyb-sheen{0%{background-position:120% 0;opacity:1}18%{background-position:-20% 0;opacity:1}20%,100%{opacity:0}}
         .cbyb-cracks{position:absolute;left:50%;top:0;margin-left:-640px;z-index:3;overflow:visible}
-        .cbyb-cracks path{stroke:#F4FBFF;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(120,190,255,.9));stroke-dasharray:var(--L);stroke-dashoffset:var(--L);animation:cbyb-crack 10s ease-out var(--d) infinite}
+        .cbyb-cracks path{stroke:#F4FBFF;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2px rgba(120,190,255,.9));stroke-dasharray:var(--L);stroke-dashoffset:var(--L);animation:cbyb-crack 10s ease-out var(--d) both}
         @keyframes cbyb-crack{0%,11%{stroke-dashoffset:var(--L);opacity:1}21%{stroke-dashoffset:0;opacity:1}24%,100%{stroke-dashoffset:0;opacity:0}}
         .cbyb-puffs{position:absolute;left:50%;top:24px;z-index:4}
-        .cbyb-puff{position:absolute;width:var(--ps);height:var(--ps);margin:calc(var(--ps) * -.5);border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.8) 40%,transparent 72%);opacity:0;animation:cbyb-puff 10s cubic-bezier(.1,.7,.3,1) var(--d) infinite}
+        .cbyb-puff{position:absolute;width:var(--ps);height:var(--ps);margin:calc(var(--ps) * -.5);border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.8) 40%,transparent 72%);opacity:0;animation:cbyb-puff 10s cubic-bezier(.1,.7,.3,1) var(--d) both}
         @keyframes cbyb-puff{0%,21.5%{opacity:0;transform:translate(0,0) scale(.4)}23%{opacity:1}36%{opacity:0;transform:translate(var(--px),var(--py)) scale(1)}100%{opacity:0;transform:translate(var(--px),var(--py))}}
         @keyframes cbyb-shake{0%,10.5%{translate:0 0;rotate:0deg}13%{translate:.6px .25px;rotate:.07deg}15%{translate:-1px .4px;rotate:-.1deg}17%{translate:1.2px .7px;rotate:.15deg}19%{translate:2px .5px;rotate:-.17deg}21%{translate:1.7px -.8px;rotate:.22deg}22.5%{translate:-2.3px 1px;rotate:.22deg}24%{translate:-.5px .2px;rotate:.05deg}25%,100%{translate:0 0;rotate:0deg}}
         @media (max-width:640px){.cbyb-ice,.cbyb-drift,.cbyb-rflk{display:none}}
         .cbyb-plain .cbyb-ice,.cbyb-plain .cbyb-drift,.cbyb-plain .cbyb-rflk{display:none}
-        .cbyb-plain .cbyb-twl{animation:none;opacity:1;filter:none;transform:none}
+        .cbyb-plain .cbyb-twl,.cbyb-still .cbyb-twl{animation:none;opacity:1;filter:none;transform:none}
         .cbyb-wide .cbyb-cta{animation:cbyb-pulse 2.4s ease-out 1.2s infinite}
         @keyframes cbyb-pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}70%{box-shadow:0 0 0 8px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
         @media (max-width:900px){.cbyb-drift{display:none}}
@@ -184,7 +198,7 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
         }
         @media (prefers-reduced-motion:reduce){.cbyb-flake,.cbyb-rflk{animation:none;transform:translate3d(0,24px,0)}.cbyb-ice{display:none}.cbyb-twl{animation:none;opacity:1;filter:none;transform:none}.cbyb-wide .cbyb-cta{animation:none}}
       `}</style>
-      <div className={plain ? "cbyb cbyb-plain" : "cbyb"} role="region" aria-label="Year-End Sale">
+      <div className={plain ? "cbyb cbyb-plain" : still ? "cbyb cbyb-still" : "cbyb"} role="region" aria-label="Year-End Sale">
         <div className="cbyb-snow" aria-hidden="true">
           {FLAKES.map((f, i) => (
             <span
@@ -287,26 +301,28 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
           )}
         </div>
 
-        <div className="cbyb-ice" aria-hidden="true">
-          <div className="cbyb-sheen" />
-          {ICE_SHARDS.map((sh, i) => (
-            <i
-              key={i}
-              className="cbyb-shard"
-              style={{ clipPath: `polygon(${sh.c})`, transformOrigin: sh.o, "--tx": sh.tx, "--ty": sh.ty, "--rot": sh.r, "--d": sh.d } as React.CSSProperties}
-            />
-          ))}
-          <svg className="cbyb-cracks" width="1280" height="48" viewBox="0 0 1280 48" fill="none">
-            {ICE_CRACKS.map((c, i) => (
-              <path key={i} d={c.d} style={{ "--L": c.L, "--d": c.dl } as React.CSSProperties} />
+        {!still && (
+          <div className="cbyb-ice" aria-hidden="true">
+            <div className="cbyb-sheen" />
+            {ICE_SHARDS.map((sh, i) => (
+              <i
+                key={i}
+                className="cbyb-shard"
+                style={{ clipPath: `polygon(${sh.c})`, transformOrigin: sh.o, "--tx": sh.tx, "--ty": sh.ty, "--rot": sh.r, "--d": sh.d } as React.CSSProperties}
+              />
             ))}
-          </svg>
-          <div className="cbyb-puffs">
-            {ICE_PUFFS.map((pf, i) => (
-              <b key={i} className="cbyb-puff" style={{ "--px": pf.px, "--py": pf.py, "--ps": pf.ps, "--d": pf.d } as React.CSSProperties} />
-            ))}
+            <svg className="cbyb-cracks" width="1280" height="48" viewBox="0 0 1280 48" fill="none">
+              {ICE_CRACKS.map((c, i) => (
+                <path key={i} d={c.d} style={{ "--L": c.L, "--d": c.dl } as React.CSSProperties} />
+              ))}
+            </svg>
+            <div className="cbyb-puffs">
+              {ICE_PUFFS.map((pf, i) => (
+                <b key={i} className="cbyb-puff" style={{ "--px": pf.px, "--py": pf.py, "--ps": pf.ps, "--d": pf.d } as React.CSSProperties} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
       </div>
     </>
