@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useDashboardSession } from "../DashboardSessionProvider";
 import { analytics } from "@/lib/analytics";
-import { YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_ENDS_AT } from "@/lib/yearEndOffer";
+import { YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_ENDS_AT, YEAR_END_SALE_URL } from "@/lib/yearEndOffer";
 
 /**
  * Year-End Sale popup — shown once per login on the dashboard while the sale is live.
@@ -85,7 +84,6 @@ function inPostSetupFlow(): boolean {
 }
 
 export default function DashboardYearEndPopup() {
-  const router = useRouter();
   const { authenticated, user, activeSiteId, effectivePlanId } = useDashboardSession();
   const [eligible, setEligible] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -124,8 +122,8 @@ export default function DashboardYearEndPopup() {
   const claim = useCallback(() => {
     analytics.upgradeCtaClicked("year_end_popup", activeSiteId || undefined, effectivePlanId || "free");
     closePopup();
-    router.push(activeSiteId ? `/dashboard/${activeSiteId}/upgrade` : "/dashboard");
-  }, [router, activeSiteId, effectivePlanId, closePopup]);
+    window.open(YEAR_END_SALE_URL, "_blank", "noopener,noreferrer");
+  }, [activeSiteId, effectivePlanId, closePopup]);
 
   useEffect(() => {
     if (!on) return;

@@ -23,3 +23,7 @@ export const YEAR_END_PERCENT_OFF = { monthly: 15, yearly: 25 } as const;
 export function isYearEndPricingActive(now: number = Date.now()): boolean {
   return now < YEAR_END_SALE_ENDS_AT;
 }
+
+/** Year-End Sale landing page opened from the dashboard banner and popup (campaign-tagged). */
+export const YEAR_END_SALE_URL =
+  "https://www.consentbit.com/consentbit-year-end-sale?utm_source=consentbit-dashboard&utm_medium=banner&utm_campaign=eoy-sale-2026&utm_content=dashboard-banner";

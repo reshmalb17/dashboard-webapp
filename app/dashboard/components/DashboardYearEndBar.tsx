@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useOptionalDashboardSession } from "../DashboardSessionProvider";
 import { analytics } from "@/lib/analytics";
 import { BAR_FLAKES, ICE_CRACKS, ICE_PUFFS, ICE_SHARDS } from "@/lib/yearEndFrostData";
-import { YEAR_END_SALE_ENDS_AT, YEAR_END_SALE_STARTS_AT } from "@/lib/yearEndOffer";
+import { YEAR_END_SALE_ENDS_AT, YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_URL } from "@/lib/yearEndOffer";
 
 /**
  * Year-End Sale top bar for every dashboard page. Two layouts from the design
@@ -48,8 +48,7 @@ function Words({ text, start = 0 }: { text: string; start?: number }) {
   );
 }
 
-const YEAR_END_OFFER_URL =
-  "https://www.consentbit.com/holiday-sale?utm_source=consentbit-dashboard&utm_medium=banner&utm_campaign=eoy-sale-2026&utm_content=dashboard-banner";
+const YEAR_END_OFFER_URL = YEAR_END_SALE_URL;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -117,7 +116,7 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
   const upgradeHref = activeSiteId ? `/dashboard/${activeSiteId}/upgrade` : "/dashboard";
   // Before the sale starts, "View offer" opens the marketing sale page in a new tab.
   void upgradeHref;
-  // Both the pre-sale and live banner open the holiday-sale page (with campaign tracking) in a new tab.
+  // Both the pre-sale and live banner open the year-end-sale page (with campaign tracking) in a new tab.
   const href = YEAR_END_OFFER_URL;
 
   const go = (e: React.MouseEvent) => {
