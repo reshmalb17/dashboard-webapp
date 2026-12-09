@@ -402,7 +402,7 @@ function OrderSummary({
   return (
     <div className="sticky top-6 space-y-4">
       <div className="rounded-xl border border-gray-200 bg-white p-5">
-        {appliedCoupon && !/^EOY-/i.test(appliedCoupon.code) ? (
+        {appliedCoupon && !/^(?:EOY|CB)-[0-9A-F]{8}$/i.test(appliedCoupon.code) ? (
           <OfferCard
             planId={planId}
             interval={interval}
@@ -629,7 +629,7 @@ function CheckoutForm({
           // Email hint: this page has no session cookie (guest checkout), and per-customer
           // promo codes need to know who is asking. Advisory only — the worker re-checks
           // against the account that actually pays.
-          + ((initEmail || email) ? `&email=${encodeURIComponent((initEmail || email).trim().toLowerCase())}` : ''),
+          + ((email || initEmail) ? `&email=${encodeURIComponent((email || initEmail).trim().toLowerCase())}` : ''),
         { credentials: 'include' },
       );
       const data = (await parseApiResponse(res)) as {
@@ -1329,14 +1329,14 @@ function CheckoutPageInner() {
   // Personal Year-End (EOY-) codes are bound to one billing interval: drop an applied one when the
   // customer switches monthly/yearly so a code for the other interval is never left applied.
   useEffect(() => {
-    setManualCoupon((c) => (c && /^EOY-/i.test(c.code) ? null : c));
+    setManualCoupon((c) => (c && /^(?:EOY|CB)-[0-9A-F]{8}$/i.test(c.code) ? null : c));
   }, [interval]);
   // Email the Year-End offer is looked up for: the token email, or the one edited in the form.
   const [offerEmailEdit, setOfferEmailEdit] = useState<string | null>(null);
   // A personal EOY code belongs to one email: if the email on the form is edited, drop an applied one.
   useEffect(() => {
     if (offerEmailEdit === null) return;
-    setManualCoupon((c) => (c && /^EOY-/i.test(c.code) ? null : c));
+    setManualCoupon((c) => (c && /^(?:EOY|CB)-[0-9A-F]{8}$/i.test(c.code) ? null : c));
   }, [offerEmailEdit]);
 
   const urlT = params.get('t') ?? '';

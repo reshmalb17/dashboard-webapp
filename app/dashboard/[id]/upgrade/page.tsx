@@ -564,7 +564,7 @@ export default function PricingTable() {
   useEffect(() => {
     if (firstBillingRun.current) { firstBillingRun.current = false; return; }
     // Personal Year-End codes are tied to one billing type: drop an applied one when the toggle changes.
-    if (manualCoupon && /^EOY-/i.test(String(manualCoupon.code || ""))) {
+    if (manualCoupon && /^(?:EOY|CB)-[0-9A-F]{8}$/i.test(String(manualCoupon.code || ""))) {
       setManualCoupon(null);
       setPromoInput("");
       setPromoError(false);
@@ -578,7 +578,7 @@ export default function PricingTable() {
 
   // Safety net: a personal EOY code that does not fit the current toggle is dropped (15% = monthly, 25% = yearly).
   useEffect(() => {
-    if (!manualCoupon || !/^EOY-/i.test(String(manualCoupon.code || ""))) return;
+    if (!manualCoupon || !/^(?:EOY|CB)-[0-9A-F]{8}$/i.test(String(manualCoupon.code || ""))) return;
     const have = manualCoupon.billing || (manualCoupon.percentOff === 15 ? "monthly" : manualCoupon.percentOff === 25 ? "yearly" : null);
     if (have && have !== billing) {
       setManualCoupon(null);

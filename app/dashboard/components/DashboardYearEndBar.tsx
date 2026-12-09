@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useOptionalDashboardSession } from "../DashboardSessionProvider";
 import { analytics } from "@/lib/analytics";
 import { BAR_FLAKES, ICE_CRACKS, ICE_PUFFS, ICE_SHARDS } from "@/lib/yearEndFrostData";
@@ -49,7 +48,8 @@ function Words({ text, start = 0 }: { text: string; start?: number }) {
   );
 }
 
-const YEAR_END_OFFER_URL = "https://consentbit.com/consentbit-year-end-sale";
+const YEAR_END_OFFER_URL =
+  "https://www.consentbit.com/holiday-sale?utm_source=consentbit-dashboard&utm_medium=banner&utm_campaign=eoy-sale-2026&utm_content=dashboard-banner";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -95,7 +95,6 @@ function Countdown({ left }: { left: number }) {
 }
 
 export default function DashboardYearEndBar({ plain = false }: { plain?: boolean } = {}) {
-  const router = useRouter();
   // null outside DashboardSessionProvider (login, signup, checkout…).
   const session = useOptionalDashboardSession();
   const activeSiteId = session?.activeSiteId ?? null;
@@ -117,16 +116,14 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
   const upcoming = left > 0;
   const upgradeHref = activeSiteId ? `/dashboard/${activeSiteId}/upgrade` : "/dashboard";
   // Before the sale starts, "View offer" opens the marketing sale page in a new tab.
-  const href = upcoming ? YEAR_END_OFFER_URL : upgradeHref;
+  void upgradeHref;
+  // Both the pre-sale and live banner open the holiday-sale page (with campaign tracking) in a new tab.
+  const href = YEAR_END_OFFER_URL;
 
   const go = (e: React.MouseEvent) => {
     e.preventDefault();
     analytics.upgradeCtaClicked(session ? "year_end_dashboard_bar" : "year_end_site_bar", activeSiteId || undefined, effectivePlanId || "free");
-    if (upcoming) {
-      window.open(YEAR_END_OFFER_URL, "_blank", "noopener,noreferrer");
-      return;
-    }
-    router.push(href);
+    window.open(YEAR_END_OFFER_URL, "_blank", "noopener,noreferrer");
   };
 
   return (

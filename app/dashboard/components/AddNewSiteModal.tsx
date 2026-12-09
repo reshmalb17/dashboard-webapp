@@ -296,7 +296,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
 
   // Safety net: a personal EOY code that does not fit the current toggle is dropped (15% = monthly, 25% = yearly).
   useEffect(() => {
-    if (!appliedCoupon || !/^EOY-/i.test(appliedCoupon.code)) return;
+    if (!appliedCoupon || !/^(?:EOY|CB)-[0-9A-F]{8}$/i.test(appliedCoupon.code)) return;
     const have = appliedCoupon.percentOff === 15 ? "monthly" : appliedCoupon.percentOff === 25 ? "yearly" : null;
     if (have && have !== billingPeriod) {
       setAppliedCoupon(null);
@@ -312,7 +312,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
   useEffect(() => {
     if (firstPeriodRun.current) { firstPeriodRun.current = false; return; }
     // Personal Year-End codes are tied to one billing type: drop an applied one when the toggle changes.
-    if (appliedCoupon && /^EOY-/i.test(appliedCoupon.code)) {
+    if (appliedCoupon && /^(?:EOY|CB)-[0-9A-F]{8}$/i.test(appliedCoupon.code)) {
       setAppliedCoupon(null);
       setCouponInput("");
       setShowCouponInput(false);
