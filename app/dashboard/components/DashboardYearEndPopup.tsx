@@ -12,7 +12,7 @@ import { YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_ENDS_AT, YEAR_END_SALE_URL } fro
  * "App dashboard popup" (AppPopup.dc.html): dimmed overlay, 560px dark card with a
  * snowy header, "YEAR-END SALE" pill, "Lock in 2027 for up to 25% off", a 15% monthly /
  * 25% yearly split, "Claim my offer" → the active site's upgrade page, "Maybe later".
- * After closing, a small "Year-End Sale" pill (middle of the right edge, clear of the chat bubble) reopens it.
+ * After closing, a small "View offer" pill (middle of the right edge, clear of the chat bubble) reopens it.
  *
  * Header art is pure CSS (gradient + falling snow) — the design's hero JPG could not be
  * exported from the canvas; drop it in as HERO_IMAGE to replace the gradient.
@@ -278,7 +278,7 @@ export default function DashboardYearEndPopup() {
 
       {!mounted && (
         <button type="button" className="cbye-reopen" onClick={openPopup}>
-          Year-End Sale
+          View offer
         </button>
       )}
     </>
