@@ -11,7 +11,7 @@ import { YEAR_END_SALE_ENDS_AT, YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_URL } fro
  * (TopBarDashboard / TopBarMobile): a 48px blue bar on wide screens, an 88px dark
  * two-row bar on phones (<= 640px). Before the sale starts it shows a live countdown
  * ("Starts in 02d 05h 20m 39s" → "View offer"); once live it switches to
- * "Year-End Sale is live" → "Upgrade and save". The CTA goes to the active site's upgrade
+ * "Year-End Sale is live" → "View offer". The CTA goes to the active site's upgrade
  * page (or /dashboard outside the dashboard: login, signup, checkout…). It has no close button
  * and shows everywhere in the web app until the sale ends.
  * Frozen-burst look (TopBarDashboardFrost): the bar starts frozen under an ice sheet that cracks and
@@ -264,7 +264,7 @@ export default function DashboardYearEndBar({ plain = false }: { plain?: boolean
                 <strong><Words text="Year-End Sale is live:" /></strong> <Words text="15% off monthly, 25% off yearly plans" start={4} />
               </div>
               <a className="cbyb-cta" href={href} onClick={go}>
-                Upgrade and save <Arrow />
+                View offer <Arrow />
               </a>
             </>
           )}
