@@ -12,7 +12,7 @@ import { YEAR_END_SALE_STARTS_AT, YEAR_END_SALE_ENDS_AT, YEAR_END_SALE_URL } fro
  * "App dashboard popup" (AppPopup.dc.html): dimmed overlay, 560px dark card with a
  * snowy header, "YEAR-END SALE" pill, "Lock in 2027 for up to 25% off", a 15% monthly /
  * 25% yearly split, "Claim my offer" → the active site's upgrade page, "Maybe later".
- * After closing, a small "Year-End Sale" pill bottom-right reopens it.
+ * After closing, a small "Year-End Sale" pill (middle of the right edge, clear of the chat bubble) reopens it.
  *
  * Header art is pure CSS (gradient + falling snow) — the design's hero JPG could not be
  * exported from the canvas; drop it in as HERO_IMAGE to replace the gradient.
@@ -169,7 +169,7 @@ export default function DashboardYearEndPopup() {
         .cbye-later{min-height:44px;width:100%;border:0;background:transparent;color:#B9C6F0;font:600 15px var(--font-dm-sans),"DM Sans",sans-serif;cursor:pointer}
         .cbye-later:hover{color:#fff}
         .cbye-fine{margin:0;text-align:center;font-size:12px;color:#8A96BF}
-        .cbye-reopen{position:fixed;right:24px;bottom:24px;z-index:9997;min-height:44px;padding:0 18px;background:#0777E6;color:#fff;border:0;border-radius:999px;font:600 14px var(--font-dm-sans),"DM Sans",sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(7,119,230,.35)}
+        .cbye-reopen{position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:9997;min-height:44px;padding:0 18px;background:#0777E6;color:#fff;border:0;border-radius:999px;font:600 14px var(--font-dm-sans),"DM Sans",sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(7,119,230,.35)}
         .cbye-reopen:hover{background:#0A84FF}
         @media (max-width:520px){.cbye-h{font-size:28px}.cbye-body{padding:16px 20px 24px}}
         @media (prefers-reduced-motion:reduce){.cbye-flake{animation:none;transform:translate3d(0,80px,0)}.cbye-ov,.cbye-card{transition:none}}
