@@ -20,6 +20,7 @@ import {
 } from '@/lib/client-api';
 import { ScheduleScanModal } from './ScheduleScanModal';
 import { UpgradePlanModal } from '../../components/UpgradePlanModal';
+import { accountOrgIdFor } from '@/lib/team-role';
 import LoadingPopup2 from './component/LoadingPopup';
 import ErrorPopup from '../../components/ErrorPopup';
 
@@ -690,7 +691,7 @@ export function CookieScanDashboard({ siteId }: { siteId: string }) {
       {showUpgradeModal && (
         <UpgradePlanModal
           currentPlanId={effectivePlanId}
-          organizationId={activeOrganizationId ?? null}
+          organizationId={accountOrgIdFor(siteList.find((s: any) => String(s?.id) === String(siteId)), activeOrganizationId ?? null)}
           siteId={siteId}
           reason="scan"
           onClose={() => setShowUpgradeModal(false)}

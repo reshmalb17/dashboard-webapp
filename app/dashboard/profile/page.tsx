@@ -245,7 +245,7 @@ export default function SettingsPage() {
     return toPlanLabel(selectedSitePlan ?? effectivePlanId);
   }, [activeSiteId, effectivePlanId, sites]);
   const resolvedSiteId = useMemo(() => {
-    const rows = Array.isArray(sites) ? sites : [];
+    const rows = (Array.isArray(sites) ? sites : []).filter((s: any) => siteTeamRole(s) !== "member");
     const selectedSite =
       rows.find((site: any) => String(site?.id) === String(activeSiteId)) || rows[0] || null;
     return selectedSite?.id ? String(selectedSite.id) : null;

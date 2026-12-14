@@ -6,7 +6,7 @@ import { checkDomainAvailability, createCheckoutSession, firstSetup } from "@/li
 import { analytics } from "@/lib/analytics";
 import { useDashboardSession } from "../DashboardSessionProvider";
 import LoadingScreen from "@/components/animations//LoadingScreen";
-import { accountOrgIdFor, siteTeamRole } from "@/lib/team-role";
+import { siteTeamRole } from "@/lib/team-role";
 
 
 const svgPaths = {
@@ -125,12 +125,11 @@ const plans: PricingPlan[] = [
 
 export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
   const router = useRouter();
-  const { refresh, activeOrganizationId: sessionOrganizationId, sites, activeSiteId } = useDashboardSession();
-  // Opened from a site this user is team Admin of → the new site goes into the owner's
-  // account. Owners keep the session org exactly as before.
-  const contextSite = (Array.isArray(sites) ? sites : []).find((s: any) => String(s?.id) === String(activeSiteId)) ?? null;
-  const activeOrganizationId = accountOrgIdFor(contextSite, sessionOrganizationId);
-  const adminOrganizationId = siteTeamRole(contextSite) === "admin" ? activeOrganizationId : null;
+  const { refresh, organizations, sites } = useDashboardSession();
+  // A new site always goes into this user's own organization, where they are the
+  // account owner — never into an account that only shares sites with them.
+  const ownOrg: any = (Array.isArray(organizations) ? organizations : [])[0] ?? null;
+  const activeOrganizationId = String(ownOrg?.id ?? ownOrg?.organizationId ?? "") || null;
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [domainCheck, setDomainCheck] = useState<{
     status: "idle" | "checking" | "available" | "unavailable";
@@ -173,7 +172,8 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
   }, []);
 
   const hasExistingFreeSite = useMemo(() => {
-    const rows = Array.isArray(sites) ? sites : [];
+    // Sites shared by another account don't use up this user's free site.
+    const rows = (Array.isArray(sites) ? sites : []).filter((site: any) => siteTeamRole(site) === "owner");
     return rows.some((site: any) => {
       // A site whose plan cannot be resolved is NOT a free site.
       //
@@ -455,7 +455,7 @@ export default function AddNewSiteModal({ onClose }: { onClose?: () => void }) {
           ? `${window.location.pathname}${window.location.search}${window.location.hash || ""}`
           : "/dashboard";
       if (planId === "free") {
-        const result = await firstSetup({ websiteUrl: domain, ...(adminOrganizationId ? { organizationId: adminOrganizationId } : {}) });
+        const result = await firstSetup({ websiteUrl: domain });
         const newSiteId = String(result?.siteId || result?.site?.id || "").trim();
         // domain_added is now fired centrally inside firstSetup() so all onboarding
         // paths are covered; no need to fire it again here (would double-count).

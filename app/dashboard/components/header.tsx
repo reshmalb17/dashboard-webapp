@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
+import { useCallback, useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import React from "react";
 
 
@@ -17,12 +17,13 @@ function Tooltip({ text, children, align = "left" }: { text: string; children: R
 import { usePathname, useRouter } from "next/navigation";
 import { useDashboardSession } from "../DashboardSessionProvider";
 import AddNewSiteModal from "./AddNewSiteModal";
+import OwnSiteWizard from "./OwnSiteWizard";
 import { getBillingUsage, getRetentionNotice, type RetentionNotice } from "@/lib/client-api";
 import { analytics } from "@/lib/analytics";
 import { resolvePlanTierForSiteContext } from "@/lib/dashboard-plan-tier";
 import { siteSubscriptionHasEnded } from "@/lib/subscription-state";
 import { UpgradePlanModal } from "./UpgradePlanModal";
-import { isMemberSite, accountOrgIdFor } from "@/lib/team-role";
+import { isMemberSite, isTeamSite, accountOrgIdFor } from "@/lib/team-role";
 
 /** Must stay in sync with `DashboardSessionProvider` RESERVED_DASHBOARD_SEGMENTS + pickActiveSiteIdFromPath. */
 const DASHBOARD_PATH_RESERVED = new Set(["profile", "all-domain", "post-setup"]);
@@ -119,6 +120,18 @@ export default function Header() {
 
   const pathSiteId = useMemo(() => pickSiteIdFromDashboardPath(pathname), [pathname]);
 
+  // Invited (Admin or Member) and no site of their own yet: every "add site" route
+  // opens the first-registration wizard. The
+  // wizard has its own state, so it stays open after the new site changes this flag.
+  const hasOnlySharedSites = sites.length > 0 && sites.every((s: any) => isTeamSite(s));
+  const [wizardOpen, setWizardOpen] = useState(false);
+  useEffect(() => {
+    if (!addSiteOpen || !hasOnlySharedSites) return;
+    setAddSiteOpen(false);
+    setWizardOpen(true);
+  }, [addSiteOpen, hasOnlySharedSites]);
+  const closeWizard = useCallback(() => setWizardOpen(false), []);
+
   // activeSiteId wins for display: it's updated synchronously on dropdown select (before pathname updates),
   // so it never lags. pathname is used only as a fallback for direct URL navigation.
   const activeSite = useMemo(() => {
@@ -135,7 +148,7 @@ export default function Header() {
     return sites[0] || null;
   }, [sites, pathname, activeSiteId]);
 
-  // Member on another account's site: no plan changes, no Add-site, no notifications
+  // Member on another account's site: no plan changes and no notifications
   // (those are all upgrade prompts). Admins act for the owner and see everything here.
   const isTeamMemberSite = isMemberSite(activeSite);
   const isMemberRole = isMemberSite(activeSite);
@@ -331,7 +344,8 @@ const handleSelectSite = (site: any) => {
   return (
     <header className="w-full bg-white border-b border-[#00000010] px-8 py-6.5 flex items-center justify-between rounded-t-xl">
       {/* LEFT SECTION */}
-   {addSiteOpen && <AddNewSiteModal onClose={() => setAddSiteOpen(false)} />}
+   {addSiteOpen && !hasOnlySharedSites && <AddNewSiteModal onClose={() => setAddSiteOpen(false)} />}
+   {wizardOpen && <OwnSiteWizard onClose={closeWizard} />}
    {stripeReturnPending && (
      <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white gap-3">
        <div className="w-14 h-14 rounded-full bg-[#FEF2F2] flex items-center justify-center mb-1">
@@ -377,7 +391,7 @@ const handleSelectSite = (site: any) => {
 </svg>
           </button>
 
-          {!isTeamMemberSite && (
+          {!hasOnlySharedSites && (
           <button onClick={() =>{
             setAddSiteOpen(true)
             setDomainOpen(false)
@@ -449,7 +463,6 @@ const handleSelectSite = (site: any) => {
 <path d="M9.37879e-05 4.99166V3.88766H6.69609L3.34809 0.767663L4.10409 -0.000336647L8.40009 4.09166V4.75166L4.10409 8.85566L3.34809 8.08766L6.67209 4.99166H9.37879e-05Z" fill="currentColor"/>
 </svg>
 </button>
-                {!isTeamMemberSite && (
                 <button className="text-[#007AFF] cursor-pointer" onClick={() =>{
             setAddSiteOpen(true)
             setDomainOpen(false)
@@ -457,11 +470,20 @@ const handleSelectSite = (site: any) => {
           }}>
                   Add New +
                 </button>
-                )}
               </div>
             </div>
           )}
         </div>
+
+        {hasOnlySharedSites && (
+          <button
+            type="button"
+            onClick={() => setWizardOpen(true)}
+            className="cursor-pointer rounded-md bg-[#007AFF] px-4 py-2 text-sm font-medium text-white hover:bg-[#0066d6]"
+          >
+            + Add site
+          </button>
+        )}
 
         {/* VIEW ALL DOMAINS */}
         <Tooltip text="See and manage all your connected domains.">
