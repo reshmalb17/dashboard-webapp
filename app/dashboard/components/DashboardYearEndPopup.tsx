@@ -143,8 +143,8 @@ export default function DashboardYearEndPopup() {
         .cbye-ov.on{opacity:1;pointer-events:auto}
         .cbye-card{position:relative;width:560px;max-width:100%;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:24px;background:#0A081B;color:#fff;border:1px solid rgba(105,180,255,.25);box-shadow:0 40px 120px rgba(0,0,0,.5);font-family:var(--font-dm-sans),"DM Sans",system-ui,sans-serif;transform:translateY(16px) scale(.96);opacity:0;transition:transform .45s cubic-bezier(.34,1.56,.64,1),opacity .3s}
         .cbye-ov.on .cbye-card{transform:none;opacity:1}
-        .cbye-hero{position:relative;margin:0;border-radius:0;aspect-ratio:2/1;max-height:clamp(150px,34vh,280px);flex:none;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#2A8FF0 0%,#0777E6 35%,#0656C7 60%,#0A081B 100%)}
-        .cbye-hero img.cbye-art{width:100%;height:100%;object-fit:cover;display:block}
+        .cbye-hero{position:relative;margin:0;border-radius:0;width:100%;box-sizing:border-box;aspect-ratio:2/1;max-height:clamp(150px,34vh,280px);flex:none;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#2A8FF0 0%,#0777E6 35%,#0656C7 60%,#0A081B 100%)}
+        .cbye-hero img.cbye-art{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
         .cbye-hero:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(105,180,255,.18);pointer-events:none}
         .cbye-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
         .cbye-flake{position:absolute;top:0;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.85) 40%,rgba(255,255,255,0) 72%);animation:cbye-fall var(--t) linear var(--dl) infinite;will-change:transform}
