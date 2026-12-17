@@ -64,7 +64,7 @@ function Tooltip({ text, children }: { text: string; children: React.ReactNode }
   );
 }
 
-export default function ConsentPreview({
+function ConsentPreview({
   iabEnabled,
   googleAcEnabled = false,
   previewBannerType,
@@ -1234,3 +1234,7 @@ export default function ConsentPreview({
     </>
   );
 }
+
+// Memoised: the editor (Container) re-renders on every keystroke / field change; the preview only
+// needs to re-render when one of its own props changes (or the app context it reads changes).
+export default React.memo(ConsentPreview);

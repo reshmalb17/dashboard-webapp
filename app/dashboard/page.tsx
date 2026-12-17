@@ -60,6 +60,9 @@ export default function DashboardPage() {
    scriptUrl: string; siteId: string; siteDomain: string; cdnScriptId?: string; returnTo?: string;
  } | null>(null);
  const [pendingPostSetupDomain, setPendingPostSetupDomain] = useState<string | null>(null);
+ // Set when the one-shot site creation after payment fails, so the customer sees it
+ // instead of an empty dashboard. `domain` lets "Try again" re-run the same setup.
+ const [postSetupError, setPostSetupError] = useState<{ domain: string } | null>(null);
  const [pendingPostSetupSiteId, setPendingPostSetupSiteId] = useState<string | null>(() => {
    if (typeof window === 'undefined') return null;
    const p = new URLSearchParams(window.location.search);
@@ -201,7 +204,11 @@ export default function DashboardPage() {
          }
        }, 1500);
      })
-     .catch(() => {});
+     .catch(() => {
+       // No `cancelled` check: clearing pendingPostSetupDomain above re-runs this effect and
+       // flips `cancelled` before the request settles, which would hide the failure.
+       setPostSetupError({ domain });
+     });
    return () => {
      cancelled = true;
      if (poll) clearInterval(poll);
@@ -302,6 +309,43 @@ export default function DashboardPage() {
     setWizardSkipped(true);
   };
 
+
+  // Site creation after payment failed: say so, instead of dropping into an empty dashboard.
+  if (hydrated && postSetupError && !postSetupInstall) {
+    return (
+      <div className="min-h-screen bg-[#E6F1FD] flex flex-col">
+        <div className="flex justify-between items-center px-8 pt-7.5 pb-5.25 border-b border-[#000000]/10 rounded-t-xl">
+          <img src="/images/ConsentBit-logo-Dark.png" alt="logo" className="h-6" />
+        </div>
+        <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="text-[#111827] text-base font-semibold">We couldn&apos;t finish setting up {postSetupError.domain}.</p>
+          <p className="text-[#374151] text-sm max-w-md">
+            Your payment went through. Try again, and if it still fails, contact support and we&apos;ll set the site up for you.
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              className="px-4 py-2 rounded-lg bg-[#007AFF] text-white text-sm font-medium"
+              onClick={() => {
+                const d = postSetupError.domain;
+                setPostSetupError(null);
+                setPendingPostSetupDomain(d);
+              }}
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              className="px-4 py-2 rounded-lg border border-[#000000]/20 text-[#374151] text-sm font-medium"
+              onClick={() => setPostSetupError(null)}
+            >
+              Go to dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Post-payment pending: show a clean full-screen loader so the user never sees dashboard skeleton.
   // Also keep showing loader when wizardSkipped=true but postSetupInstall not yet ready (avoids

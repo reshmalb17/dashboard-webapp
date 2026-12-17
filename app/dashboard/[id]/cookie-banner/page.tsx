@@ -15,7 +15,7 @@ export default function page() {
 
   return (
     <div>
-      <Container siteId={siteId} />
+      <Container key={siteId} siteId={siteId} />
     </div>
   );
 }

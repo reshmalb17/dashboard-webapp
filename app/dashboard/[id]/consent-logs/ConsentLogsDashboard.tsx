@@ -954,6 +954,8 @@ export function ConsentLogsDashboard({
     setCsvDownloading(true);
     try {
       const res = await fetch(apiPath, { credentials: 'include' });
+      // An error response must not be saved to disk as if it were the export.
+      if (!res.ok) throw new Error(`CSV export failed: ${res.status}`);
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -964,6 +966,7 @@ export function ConsentLogsDashboard({
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
+      setLoadError("We couldn't download the CSV. Please try again.");
     } finally {
       setCsvDownloading(false);
     }

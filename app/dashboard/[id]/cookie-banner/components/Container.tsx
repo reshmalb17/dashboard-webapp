@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Sidebar, SHOW_BANNER_SETTINGS } from "./SideBar";
 import ConsentPreview from "./ConsentPreview";
 import BannerControl from "./BannerControl";
@@ -226,6 +226,11 @@ export default function page({ siteId }: { siteId: string }) {
   const [pendingLangCode, setPendingLangCode] = useState<string | null>(null);
   const [customizationBase, setCustomizationBase] = useState<any>(null);
   const [customizationLoading, setCustomizationLoading] = useState(true);
+  // True only when the settings request itself FAILED (5xx / network / 401). A site with no saved banner
+  // returns success with customization:null and is NOT an error. While true, Save/Publish are blocked so
+  // the default form can never overwrite the live banner. Retry bumps the reload key.
+  const [customizationLoadError, setCustomizationLoadError] = useState(false);
+  const [customizationReloadKey, setCustomizationReloadKey] = useState(0);
   const [lastSavedContentSettings, setLastSavedContentSettings] = useState<any>(null);
   const [lastSavedFloatingButton, setLastSavedFloatingButton] =
     useState<FloatingButtonState | null>(null);
@@ -460,6 +465,9 @@ export default function page({ siteId }: { siteId: string }) {
       categories: src.categories,
     };
   }, [activeContentBannerType, contentSettings, previewPageLang, pageLanguages]);
+  // The preview shows a slightly delayed copy so typing in a text field is never held up by re-rendering
+  // the preview. Display only: Save / Publish read the real editor state (contentSettings), not this.
+  const deferredContentForPreview = useDeferredValue(contentForPreview);
 
   // IMPORTANT: do not continuously sync this from `site` after mount.
   // Otherwise, there are race/timing cases where `site` lags behind the dropdown selection
@@ -512,9 +520,21 @@ export default function page({ siteId }: { siteId: string }) {
   useEffect(() => {
     if (!site?.id) return;
     let cancelled = false;
+    setCustomizationLoadError(false);
+    setCustomizationLoading(true);
     (async () => {
+      // Fetch is separate from applying the result: only a failed REQUEST counts as a load error.
+      let res: Awaited<ReturnType<typeof getBannerCustomization>>;
       try {
-        const res = await getBannerCustomization(String(site.id));
+        res = await getBannerCustomization(String(site.id));
+      } catch {
+        if (!cancelled) {
+          setCustomizationLoadError(true);
+          setCustomizationLoading(false);
+        }
+        return;
+      }
+      try {
         const customization = res?.customization || null;
         if (cancelled) return;
         setCustomizationBase(customization);
@@ -749,7 +769,7 @@ export default function page({ siteId }: { siteId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [site?.id]);
+  }, [site?.id, customizationReloadKey]);
 
   useEffect(() => {
     if (!publishSuccess) return;
@@ -1113,6 +1133,10 @@ export default function page({ siteId }: { siteId: string }) {
 
   const persistBannerCustomization = async () => {
     if (!site?.id) return;
+    // Never save while the saved banner failed to load (the form would be defaults) or is still loading.
+    if (customizationLoadError || customizationLoading) {
+      throw new Error("Your saved banner settings haven't loaded, so nothing was saved. Reload the settings and try again.");
+    }
     const snap = currentRegulationSnapshot;
     const isIab = iabEnabled;
     const rm = snap?.regionMode ?? 'gdpr';
@@ -1282,6 +1306,17 @@ export default function page({ siteId }: { siteId: string }) {
       setPersistKind(null);
     }
   };
+
+  // Stable callbacks for the memoised <ConsentPreview>. handleSaveChanges / handlePublishChanges are
+  // recreated every render (they close over editor state), which would defeat React.memo. The ref is
+  // refreshed after every render, so a click always runs the LATEST handler: never a stale closure.
+  const previewActionsRef = useRef({ save: handleSaveChanges, publish: handlePublishChanges });
+  useEffect(() => {
+    previewActionsRef.current = { save: handleSaveChanges, publish: handlePublishChanges };
+  });
+  const stableSaveChanges = useCallback(() => previewActionsRef.current.save(), []);
+  const stablePublishChanges = useCallback(() => previewActionsRef.current.publish(), []);
+  const openInstallModal = useCallback(() => setShowInstallModal(true), []);
 
   useEffect(() => {
     if (!saveSuccess) return;
@@ -2067,8 +2102,28 @@ export default function page({ siteId }: { siteId: string }) {
           </div>
         </div>
       )}
+      {/* The saved banner could not be loaded: block editing/publishing instead of showing defaults. */}
+      {customizationLoadError && !customizationLoading && active !== "Settings" && (
+        <div className="flex-1 flex items-center justify-center p-6" role="alert">
+          <div className="w-full max-w-md rounded-xl border border-red-200 bg-red-50 p-5 flex flex-col gap-3">
+            <p className="text-sm font-semibold text-red-800">We couldn&apos;t load your saved banner settings.</p>
+            <p className="text-sm text-red-700">
+              Nothing has been changed and your live banner is unaffected. Saving and publishing are turned off until the settings load, so a default banner can&apos;t overwrite it.
+            </p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
+                onClick={() => setCustomizationReloadKey((k) => k + 1)}
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Save persists draft edits only; Publish can be used anytime to push live (including re-publish). */}
-      {!customizationLoading && active !== "Settings" && <ConsentPreview
+      {!customizationLoading && !customizationLoadError && active !== "Settings" && <ConsentPreview
       iabEnabled={iabEnabled}
       googleAcEnabled={iabEnabled && googleAcEnabled}
         key={previewRevision}
@@ -2078,15 +2133,15 @@ export default function page({ siteId }: { siteId: string }) {
         consentType={consentType}
         initialLayout={appearance.layout}
         hideBranding={brandingHiddenInPreview}
-        content={contentForPreview}
+        content={deferredContentForPreview}
         floatingButton={floatingButton}
-        onSaveChanges={handleSaveChanges}
+        onSaveChanges={stableSaveChanges}
         saveDisabled={
           !site?.id || savingContent || !hasUnsavedChanges
         }
         saveBusy={savingContent && persistKind === "save"}
         saveSuccess={saveSuccess}
-        onPublishChanges={handlePublishChanges}
+        onPublishChanges={stablePublishChanges}
         publishBusy={savingContent && persistKind === "publish"}
         publishDisabled={!mounted || !site?.id || savingContent}
         // publishError is deliberately NOT passed: it now renders as the dashboard's
@@ -2094,7 +2149,7 @@ export default function page({ siteId }: { siteId: string }) {
         // once in the toast and once in ConsentPreview's own inline box.
         publishSuccess={publishSuccess}
         onDismissPublishSuccess={dismissPublishSuccess}
-        onNext={isWebflowSite ? undefined : () => setShowInstallModal(true)}
+        onNext={isWebflowSite ? undefined : openInstallModal}
         bothModeBannerType={
           consentType === "both" ? bothContentFocus : undefined
         }

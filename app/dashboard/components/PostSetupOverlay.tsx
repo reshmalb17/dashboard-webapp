@@ -40,6 +40,8 @@ export default function PostSetupOverlay() {
 
   const [pendingSiteId, setPendingSiteId] = useState<string | null>(null);
   const [pendingDomain, setPendingDomain] = useState<string | null>(null);
+  // Set when the one-shot site creation fails, so the customer sees it instead of a blank screen.
+  const [setupError, setSetupError] = useState<{ domain: string } | null>(null);
   const [postSetupInstall, setPostSetupInstall] = useState<{
     scriptUrl: string;
     siteId: string;
@@ -160,7 +162,9 @@ export default function PostSetupOverlay() {
           if (ticks >= 16) { if (poll) clearInterval(poll); poll = null; }
         }, 1500);
       })
-      .catch((err) => {
+      .catch(() => {
+        // Not gated on `cancelled`: firstSetup is one-shot, so a failure must always be shown.
+        setSetupError({ domain });
       });
 
     return () => {
@@ -258,6 +262,42 @@ export default function PostSetupOverlay() {
   const isPending =
     Boolean(pendingDomain || pendingSiteId) &&
     (!postSetupInstall || String(postSetupInstall.scriptUrl || "").trim() === "");
+
+  if (setupError && !postSetupInstall) {
+    return (
+      <div className="min-h-screen bg-[#E6F1FD] flex flex-col fixed inset-0 z-50">
+        <div className="flex justify-between items-center px-8 pt-7.5 pb-5.25 border-b border-[#000000]/10 rounded-t-xl">
+          <img src="/images/ConsentBit-logo-Dark.png" alt="logo" className="h-6" />
+        </div>
+        <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="text-[#111827] text-base font-semibold">We couldn&apos;t finish setting up {setupError.domain}.</p>
+          <p className="text-[#374151] text-sm max-w-md">
+            Your payment went through. Try again, and if it still fails, contact support and we&apos;ll set the site up for you.
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              className="px-4 py-2 rounded-lg bg-[#007AFF] text-white text-sm font-medium"
+              onClick={() => {
+                const d = setupError.domain;
+                setSetupError(null);
+                setPendingDomain(d);
+              }}
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              className="px-4 py-2 rounded-lg border border-[#000000]/20 text-[#374151] text-sm font-medium"
+              onClick={() => setSetupError(null)}
+            >
+              Go to dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isPending) {
     return (

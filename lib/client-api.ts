@@ -321,13 +321,18 @@ export async function setPassword(payload: {
 //me endpoint starts here
 export async function getMe() {
   const res = await fetch('/api/auth/me', { credentials: 'include' });
-  if (!res.ok) return { authenticated: false, user: null, organizations: [] };
+  // Only 401/403 means "not signed in". A 5xx / 429 is a server hiccup: throw so callers
+  // keep the current session instead of treating it as a logout.
+  if (res.status === 401 || res.status === 403) return { authenticated: false, user: null, organizations: [] };
+  if (!res.ok) throw new Error(`Session check failed: ${res.status}`);
   return parseApiResponse(res);
 }
 
 export async function getDashboardInit() {
   const res = await fetch('/api/auth/dashboard-init', { credentials: 'include', cache: 'no-store' });
-  if (!res.ok) return { authenticated: false, user: null, organizations: [], sites: [], effectivePlanId: '' };
+  // Only 401/403 means "not signed in"; other failures throw so refresh() keeps the session.
+  if (res.status === 401 || res.status === 403) return { authenticated: false, user: null, organizations: [], sites: [], effectivePlanId: '' };
+  if (!res.ok) throw new Error(`Dashboard load failed: ${res.status}`);
   return parseApiResponse(res); // decodes base64 envelope if present
 }
 //me endpoint ends here
